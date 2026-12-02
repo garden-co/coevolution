@@ -1,0 +1,6 @@
+node_modules
+.next
+.jazz/
+.vercel
+*.tsbuildinfo
+next-env.d.ts

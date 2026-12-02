@@ -1,0 +1,39 @@
+{
+  "$schema": "https://jazz.tools/schemas/jazz.app.v1.json",
+  "$generated": {
+    "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
+    "sha256": "f9e698f84b3f86d5355fd862c816186e130d62fadb72ec65f90a65dc5876a6c3"
+  },
+  "tables": {
+    "islands": {
+      "columns": {
+        "name": "string",
+        "keeper": "string",
+        "population": "int",
+        "census": { "json": true }
+      }
+    },
+    "migrants": {
+      "columns": {
+        "fromIsland": "string",
+        "speciesName": "string",
+        "base": "string",
+        "genome": { "json": true },
+        "generation": "int"
+      }
+    },
+    "news": { "columns": { "text": "string", "island": "string" } },
+    "species": {
+      "columns": {
+        "name": "string",
+        "base": "string",
+        "genome": { "json": true },
+        "description": "string?",
+        "author": "string",
+        "origin": { "enum": ["designed", "evolved"] },
+        "parentName": "string?"
+      },
+      "indexes": ["origin"]
+    }
+  }
+}

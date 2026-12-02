@@ -1,0 +1,23 @@
+{
+  "$schema": "https://jazz.tools/schemas/jazz.permissions.v1.json",
+  "$generated": {
+    "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
+    "sha256": "fadbb5b136ea2eaa488bd26dcffba9a25817a3ff2aee9b2974ad42544d02df76"
+  },
+  "tables": {
+    "islands": {
+      "read": "true",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    },
+    "migrants": { "read": "true", "insert": "true", "delete": "true" },
+    "news": { "read": "true", "insert": "true", "delete": "$createdBy = session.user" },
+    "species": {
+      "read": "true",
+      "insert": "true",
+      "update": "$createdBy = session.user",
+      "delete": "$createdBy = session.user"
+    }
+  }
+}

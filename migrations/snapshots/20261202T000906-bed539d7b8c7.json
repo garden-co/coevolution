@@ -1,0 +1,151 @@
+{
+  "islands": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "name",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "keeper",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "population",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Json"
+        },
+        "name": "census",
+        "nullable": false
+      }
+    ]
+  },
+  "migrants": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "fromIsland",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "speciesName",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "base",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Json"
+        },
+        "name": "genome",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "generation",
+        "nullable": false
+      }
+    ]
+  },
+  "news": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "text",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "island",
+        "nullable": false
+      }
+    ]
+  },
+  "species": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "name",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "base",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Json"
+        },
+        "name": "genome",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "description",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "author",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": [
+            "designed",
+            "evolved"
+          ]
+        },
+        "name": "origin",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "parentName",
+        "nullable": true
+      }
+    ],
+    "indexed_columns": [
+      "origin"
+    ]
+  }
+}

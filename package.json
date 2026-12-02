@@ -1,0 +1,33 @@
+{
+  "name": "coevolution",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "jazz-tools generate && next build",
+    "start": "next start",
+    "generate": "jazz-tools generate",
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.12.0",
+    "@vercel/sandbox": "^5.1.0",
+    "jazz-tools": "^2.0.0-beta.7",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "optionalDependencies": {
+    "@garden-co/jazz-napi-linux-x64-gnu": "2.0.0-beta.7"
+  }
+}
