@@ -292,10 +292,6 @@ function Playing({ conn }: { conn: Connection }) {
               who={who}
               onRelease={release}
               taken={taken}
-              onNewForm={() => {
-                setDraft("A new form of life, besides carbon and silicon: ");
-                setTab("change");
-              }}
             />
           )}
           {tab === "news" && (
