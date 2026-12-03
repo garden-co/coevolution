@@ -5,8 +5,8 @@ import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"], variable: "--font-improv" });
 
 export const metadata: Metadata = {
-  title: "About Coevolution",
-  description: "A sandbox for experimenting with coevolution, built and changed together on Improv.",
+  title: "Welcome to Coevolution",
+  description: "Help build a collaborative live game about coevolution on Improv.",
 };
 
 /** The Coevolution project on Improv. */

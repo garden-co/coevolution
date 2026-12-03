@@ -6,8 +6,8 @@ const cinzel = Cinzel({ subsets: ["latin"], variable: "--font-display" });
 const garamond = EB_Garamond({ subsets: ["latin"], variable: "--font-serif", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
-  title: "Coevolution: an archipelago of carbon and silicon life",
-  description: "A shared evolution game made for the Coevolution Conference. Design a species, release it, and watch it evolve across everyone's islands.",
+  title: "Coevolution: a live game",
+  description: "A collaborative live game about coevolution, built on Improv for the Coevolution Conference.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#22111f" };
