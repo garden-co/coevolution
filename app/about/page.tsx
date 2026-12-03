@@ -25,20 +25,29 @@ export default function About() {
       </nav>
 
       <header>
-        <h1>Improv is a place to build things together.</h1>
-        <p className="tagline">
-          Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>.
-        </p>
+        <h1>Coevolution</h1>
+        <p className="tagline">Welcome to Coev!</p>
       </header>
 
       <section>
         <p>
-          The Coevolution game is a sandbox for experimenting with ideas about coevolution. To change the game, ask
-          in the <a href={IMPROV_URL}>Coevolution project on Improv</a>, where you can also talk with other visitors.
+          Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>, which explores themes of
+          intentional coevolution between human and machine.
+        </p>
+        <p>
+          <a href="https://improv.ai">Improv</a> is the multiplayer project chat for humans and agents.
+        </p>
+        <p>
+          Build with agents, then bring in friends and colleagues as your projects get more serious. Improv helps
+          orchestrate work in a simple interface where everything is a shared conversation, with agents listening to
+          everybody&apos;s input and being smart about sharing knowledge and splitting work amongst themselves.
+        </p>
+        <p>
+          <strong>Come build a game exploring conference topics on Improv!</strong>
         </p>
         <div className="cta">
-          <a className="btn blue" href={IMPROV_URL}>Open the Coevolution project</a>
-          <Link className="btn grey" href="/">Back to the game</Link>
+          <a className="btn blue" href={IMPROV_URL}>Join the project</a>
+          <Link className="btn grey" href="/">Watch the game live</Link>
         </div>
       </section>
     </main>
