@@ -31,10 +31,6 @@ export default function About() {
           <a className="btn blue" href={IMPROV_URL}>Join the Coevolution project</a>
           <Link className="btn grey" href="/">Watch the game live</Link>
         </div>
-        <Link className="live" href="/" aria-label="Watch the game live">
-          <iframe src="/?embed" title="The Coevolution game, live" loading="lazy" tabIndex={-1} />
-          <span className="badge">Live</span>
-        </Link>
       </header>
 
       <section>
@@ -50,6 +46,10 @@ export default function About() {
           Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>, which explores
           intentional coevolution between humans and machines.
         </p>
+        <Link className="live" href="/" aria-label="Watch the game live">
+          <iframe src="/?embed" title="The Coevolution game, live" loading="lazy" tabIndex={-1} />
+          <span className="badge">Live</span>
+        </Link>
       </section>
     </main>
   );
