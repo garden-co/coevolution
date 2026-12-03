@@ -253,7 +253,7 @@ function Playing({ conn }: { conn: Connection }) {
           <div className="ornament">✦</div>
           <h1>Coevolution</h1>
           <div className="ornament">✦</div>
-          <p className="sub">One world of carbon and silicon life, evolving for the whole conference. Design a species, release it, and watch what becomes of it.</p>
+          <p className="sub">One world of carbon and silicon life, evolving for the whole conference. Design a species, release it, and watch what becomes of it. <a href="/about">What is this?</a></p>
           {!screen && (
             <label className="name">
               You are <input value={name} placeholder="your name" maxLength={40} onChange={(e) => setName(e.target.value)} />

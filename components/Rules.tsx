@@ -37,7 +37,7 @@ export function ChangeIt({ draft, onDraftUsed }: { draft?: string; onDraftUsed: 
       <p className="lede">
         This world is a first draft. Anything about it can change: how creatures live, what they look like,
         what the land is made of. Say what you&apos;d change on Improv, and an agent builds it while you watch.
-        It goes live here within minutes, with your name on it.
+        It goes live here within minutes, with your name on it. <a href="/about">How does that work?</a>
       </p>
       <a className="primary button" href={IMPROV_URL} target="_blank" rel="noopener">
         Change it on Improv ✦
