@@ -21,7 +21,7 @@ export default function About() {
           <img src="/improv-icon.svg" alt="" />
           improv <span>× Coevolution</span>
         </a>
-        <Link className="back" href="/">Back to the world →</Link>
+        <Link className="back" href="/">Back to the game →</Link>
       </nav>
 
       <header>
@@ -33,12 +33,8 @@ export default function About() {
 
       <section>
         <p>
-          You can use the <a href={IMPROV_URL}>Coevolution project on Improv</a> to talk to other visitors and
-          improve the game.
-        </p>
-        <p>
-          The game is a sandbox for experimenting with ideas about coevolution. If you see something you want to
-          change, go to Improv and ask.
+          The Coevolution game is a sandbox for experimenting with ideas about coevolution. To change the game, ask
+          in the <a href={IMPROV_URL}>Coevolution project on Improv</a>, where you can also talk with other visitors.
         </p>
         <div className="cta">
           <a className="btn blue" href={IMPROV_URL}>Open the Coevolution project</a>
