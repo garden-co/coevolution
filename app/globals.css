@@ -154,3 +154,34 @@ code { font-size: 0.85em; color: var(--peach); }
   .panel section { padding: 0 16px 24px; }
   .inspector { right: 8px; top: 8px; width: 240px; }
 }
+
+.stage canvas.minimap {
+  position: absolute; left: 22px; bottom: 22px; width: 180px; height: 120px; border-radius: 6px;
+  border: 1px solid var(--line); box-shadow: 0 0 0 4px rgba(34, 17, 31, 0.6), 0 0 0 5px var(--line-soft); pointer-events: none;
+}
+.hint { font-style: italic; font-size: 15px; margin: 10px 0 4px; }
+.stage canvas:first-child { touch-action: none; cursor: grab; }
+.stage canvas:first-child:active { cursor: grabbing; }
+.screen .stage canvas.minimap { display: none; }
+@media (max-width: 800px) { .stage canvas.minimap { width: 120px; height: 80px; left: 10px; bottom: 10px; } }
+
+.change .lede { font-style: italic; font-size: 18px; margin: 12px 0; }
+textarea {
+  width: 100%; font: 17px/1.35 var(--serif); color: var(--cream); background: rgba(23, 10, 21, 0.5);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; outline: none; resize: vertical;
+}
+textarea:focus { border-color: var(--peach); }
+textarea::placeholder { color: rgba(233, 218, 203, 0.4); font-style: italic; }
+.thanks { color: var(--peach); font-style: italic; }
+.status { font: 500 9px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; margin-right: 4px; white-space: nowrap; vertical-align: 2px; }
+.status.building { color: var(--peach); border-color: var(--peach); }
+.status.live { color: #0b1a10; background: var(--peach); border-color: var(--peach); }
+.status.declined { opacity: 0.6; }
+.note { font-size: 15px; font-style: italic; }
+.gaps { list-style: none; padding: 0; margin: 0; }
+.gaps li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line-soft); }
+.gaps li span { font-style: italic; }
+.gaps button, button.small { padding: 5px 9px; font-size: 9px; flex: none; }
+.rules button.small { margin-top: 4px; }
+.designer button.unknown { border-style: dashed; min-width: 44px; }
+a { color: var(--peach); }

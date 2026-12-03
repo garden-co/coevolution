@@ -4,7 +4,7 @@ import type { Mod } from "../types";
 export const decay: Mod = {
   id: "decay",
   name: "Decay",
-  author: "Coevolution",
+  author: "Coevolution (first draft)",
   description: "When a carbon creature dies, its body breaks down into minerals, which silicon creatures eat. When a silicon creature dies, it leaves scrap minerals and a little warmth.",
   onDeath(c, world) {
     const i = world.cellIndex(c.x, c.y);

@@ -2,27 +2,10 @@
   "$schema": "https://jazz.tools/schemas/jazz.app.v1.json",
   "$generated": {
     "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
-    "sha256": "f9e698f84b3f86d5355fd862c816186e130d62fadb72ec65f90a65dc5876a6c3"
+    "sha256": "8a6025a8ffa7250978b7c59e188096545e87364171ab36961c746b9b89b37956"
   },
   "tables": {
-    "islands": {
-      "columns": {
-        "name": "string",
-        "keeper": "string",
-        "population": "int",
-        "census": { "json": true }
-      }
-    },
-    "migrants": {
-      "columns": {
-        "fromIsland": "string",
-        "speciesName": "string",
-        "base": "string",
-        "genome": { "json": true },
-        "generation": "int"
-      }
-    },
-    "news": { "columns": { "text": "string", "island": "string" } },
+    "news": { "columns": { "text": "string", "kind": "string" } },
     "species": {
       "columns": {
         "name": "string",
@@ -31,9 +14,12 @@
         "description": "string?",
         "author": "string",
         "origin": { "enum": ["designed", "evolved"] },
-        "parentName": "string?"
+        "parentName": "string?",
+        "x": "float?",
+        "y": "float?"
       },
       "indexes": ["origin"]
-    }
+    },
+    "suggestions": { "columns": { "text": "string", "author": "string", "gap": "string?" } }
   }
 }

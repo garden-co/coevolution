@@ -33,6 +33,21 @@ export interface Sim extends World {
   /** Distance between two genomes, 0 (same) to about 1 (very different). */
   distance(a: Genome, b: Genome): number;
   completeGenome(base: string, g: Partial<Genome>): Genome;
+  /** Everything needed to carry on later, as plain JSON. */
+  save(): SavedWorld;
+  /** Carry on from a save (made by a world of the same size). */
+  load(saved: SavedWorld): void;
+}
+
+export interface SavedWorld {
+  version: 1;
+  width: number;
+  height: number;
+  tick: number;
+  nextId: number;
+  creatures: Creature[];
+  species: Species[];
+  fields: Record<string, number[]>;
 }
 
 export interface SpeciesSeed {
@@ -267,7 +282,7 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
           vy: 0,
           ax: 0,
           ay: 0,
-          energy: 40 * world.gene({ genome } as Creature, "size"),
+          energy: (seed.origin === "designed" ? 55 : 40) * world.gene({ genome } as Creature, "size"),
           age: Math.floor(rand() * 200),
           alive: true,
           memo: {},
@@ -276,6 +291,33 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
         made.push(c);
       }
       return made;
+    },
+
+    save() {
+      const fields: Record<string, number[]> = {};
+      for (const [id, f] of world.fields) fields[id] = Array.from(f, (v) => Math.round(v * 1000) / 1000);
+      return {
+        version: 1,
+        width,
+        height,
+        tick: world.tick,
+        nextId,
+        creatures: world.creatures.filter((c) => c.alive),
+        species: [...world.species.values()],
+        fields,
+      };
+    },
+
+    load(saved) {
+      if (saved.width !== width || saved.height !== height) throw new Error("save is for a world of another size");
+      world.tick = saved.tick;
+      nextId = saved.nextId;
+      world.creatures = saved.creatures.filter((c) => bases.has(c.base));
+      world.species = new Map(saved.species.map((s) => [s.name, s]));
+      for (const [id, values] of Object.entries(saved.fields)) {
+        const f = world.fields.get(id);
+        if (f && f.length === values.length) f.set(values);
+      }
     },
 
     step() {
@@ -335,7 +377,9 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
         const full = 60 * size;
         if (c.energy > full) c.energy = full;
         const ready = world.gene(c, "fertility") * full;
-        if (c.energy >= ready && c.age > 120 && living + born.length < world.cap) {
+        // Crowding: births get rarer as the island fills, instead of stopping dead at the cap.
+        const room = (world.cap - living - born.length) / (world.cap * 0.3);
+        if (c.energy >= ready && c.age > 120 && rand() < room) {
           const child = makeChild(c, base);
           c.energy = c.energy * 0.45;
           born.push(child);

@@ -1,29 +1,28 @@
 import type { Sim } from "@/sim/world";
-import type { Creature } from "@/sim/types";
+import type { Detail } from "./view";
 
-export function Inspector({ world, c, onClose, onHighlight }: { world: Sim; c: Creature; onClose: () => void; onHighlight: (s: string) => void }) {
-  const sp = world.species.get(c.species);
+export function Inspector({ catalog, d, onClose, onHighlight }: { catalog: Sim; d: Detail; onClose: () => void; onHighlight: () => void }) {
   return (
     <div className="inspector">
       <button className="x" onClick={onClose}>×</button>
-      <h3>{c.species}</h3>
+      <h3>{d.species}</h3>
       <p className="muted">
-        {c.base}, generation {c.generation}, age {c.age}, energy {Math.round(c.energy)}
-        {sp?.parent ? `. Branched from ${sp.parent}.` : ""}
+        {d.base}, generation {d.generation}, age {d.age}, energy {d.energy}
+        {d.parent ? `. Its species branched from ${d.parent}.` : ""}
       </p>
       <table>
         <tbody>
-          {[...world.genes.values()].map((g) => (
+          {[...catalog.genes.values()].map((g) => (
             <tr key={g.id} title={g.help}>
               <td>{g.label}</td>
               <td>
-                <meter min={g.min} max={g.max} value={world.gene(c, g.id)} />
+                <meter min={g.min} max={g.max} value={d.genome[g.id] ?? g.default} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button onClick={() => onHighlight(c.species)}>Show all {c.species}</button>
+      <button onClick={onHighlight}>Show all {d.species}</button>
     </div>
   );
 }

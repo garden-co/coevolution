@@ -5,7 +5,7 @@ import type { Mod } from "../types";
 export const silicon: Mod = {
   id: "silicon",
   name: "Silicon life",
-  author: "Coevolution",
+  author: "Coevolution (first draft)",
   description: "Silicon creatures run on sunlight and minerals. They copy themselves precisely and live long. Their work gives off heat, which helps plants grow.",
   bases: [
     {

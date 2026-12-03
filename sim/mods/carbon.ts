@@ -5,7 +5,7 @@ import type { Mod } from "../types";
 export const carbon: Mod = {
   id: "carbon",
   name: "Carbon life",
-  author: "Coevolution",
+  author: "Coevolution (first draft)",
   description: "Carbon creatures eat plants. They mutate easily and live short lives. Plants regrow, faster on ground that silicon creatures have warmed.",
   bases: [
     {
@@ -47,7 +47,7 @@ export const carbon: Mod = {
       const p = plants[i];
       const warm = heat ? Math.min(1, heat[i]) : 0;
       // Logistic regrowth, plus a trickle so bare ground recovers.
-      plants[i] = Math.min(1, p + (0.005 + 0.02 * warm) * p * (1 - p) * 4 + 0.0003);
+      plants[i] = Math.min(1, p + (0.0025 + 0.015 * warm) * p * (1 - p) * 4 + 0.0002);
     }
   },
   creatureTick(c, world) {

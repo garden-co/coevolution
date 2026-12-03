@@ -4,7 +4,7 @@ import type { Mod } from "../types";
 export const body: Mod = {
   id: "body",
   name: "Bodies",
-  author: "Coevolution",
+  author: "Coevolution (first draft)",
   description: "Every creature has a size, a speed, a range it can sense, a colour, a fertility and a diet. Children copy their parent's genes with small mutations.",
   genes: [
     { id: "size", label: "Size", min: 0.5, max: 2.5, default: 1, help: "Big bodies store more energy and win fights, but cost more to keep alive." },

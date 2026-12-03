@@ -4,7 +4,7 @@ import type { Sim, SpeciesSeed } from "@/sim/world";
 import type { Creature, Genome } from "@/sim/types";
 import { speciesName } from "@/sim/names";
 
-export function Designer({ world, who, onRelease, taken }: { world: Sim; who: string; onRelease: (s: SpeciesSeed & { description: string }) => void; taken: (n: string) => boolean }) {
+export function Designer({ world, who, onRelease, taken, onNewForm }: { world: Sim; who: string; onRelease: (s: SpeciesSeed & { description: string }) => void; taken: (n: string) => boolean; onNewForm: () => void }) {
   const bases = [...world.bases.values()];
   const [base, setBase] = useState(bases[0].id);
   const [genome, setGenome] = useState<Genome>(() => world.completeGenome(bases[0].id, {}));
@@ -21,13 +21,16 @@ export function Designer({ world, who, onRelease, taken }: { world: Sim; who: st
 
   return (
     <div className="designer">
-      <p className="muted">Pick a base form, shape its genes, name it, and release it. It appears on every open island at once, and evolves from there.</p>
+      <p className="muted">Pick a form of life, shape its genes, name it, and release it. It lands where you are looking, in the world everyone shares, and evolves from there.</p>
       <div className="row">
         {bases.map((b) => (
           <button key={b.id} className={b.id === base ? "on" : ""} onClick={() => pickBase(b.id)} title={b.description}>
             {b.name}
           </button>
         ))}
+        <button className="unknown" onClick={onNewForm} title="There are only two forms of life so far. Invent the third.">
+          ?
+        </button>
       </div>
       <p className="muted">{world.bases.get(base)?.description}</p>
       <Preview world={world} base={base} genome={genome} />

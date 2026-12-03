@@ -2,25 +2,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAll, useDb } from "jazz-tools/react";
 import { app } from "@/jazz.generated";
-import { createWorld, makeRand, type Sim, type SpeciesSeed } from "@/sim/world";
+import { createWorld, type SpeciesSeed } from "@/sim/world";
 import { mods } from "@/sim/mods";
-import { starters } from "@/sim/starters";
-import { islandName } from "@/sim/names";
-import { Renderer } from "@/sim/render";
-import type { Creature, Genome, Species } from "@/sim/types";
+import type { SpeciesInfo } from "@/sim/protocol";
+import { Connection, Renderer, type Camera } from "./view";
 import { Designer } from "./Designer";
 import { Inspector } from "./Inspector";
-import { Rules } from "./Rules";
+import { ChangeIt } from "./Rules";
 import { Sparkline } from "./Sparkline";
 
-type Tab = "life" | "design" | "world" | "rules";
-
-const TICKS_PER_FRAME = 2;
-const EMIGRATE_EVERY_MS = 15_000;
-const IMMIGRATE_EVERY_MS = 8_000;
-const CENSUS_EVERY_MS = 10_000;
-/** An evolved species this big is announced to everyone and joins the shared tree of life. */
-const NOTABLE = 12;
+type Tab = "life" | "design" | "change" | "news";
 
 function useName(): [string, (n: string) => void] {
   const [name, setName] = useState(() => localStorage.getItem("coev-name") ?? "");
@@ -31,300 +22,308 @@ function useName(): [string, (n: string) => void] {
 }
 
 export function Game() {
+  // One connection to the world per mounted game (React may mount twice in development).
+  const [conn, setConn] = useState<Connection>();
+  useEffect(() => {
+    const c = new Connection();
+    setConn(c);
+    return () => c.close();
+  }, []);
+  if (!conn) return <p className="center">Opening the world…</p>;
+  return <Playing conn={conn} />;
+}
+
+function Playing({ conn }: { conn: Connection }) {
   const db = useDb();
   const params = useMemo(() => new URLSearchParams(location.search), []);
   const screen = params.has("screen");
   const [name, setName] = useName();
   const who = name.trim() || "a visitor";
-  const whoRef = useRef(who);
-  whoRef.current = who;
+  const catalog = useMemo(() => createWorld(mods, { width: 40, height: 40, seed: 1 }), []);
 
   const [tab, setTab] = useState<Tab>("life");
-  const [, setFrame] = useState(0);
-  const [selected, setSelected] = useState<Creature | undefined>();
-  const [highlight, setHighlight] = useState<string | undefined>();
-  const [local, setLocal] = useState<string[]>([]);
-
+  const [, setVersion] = useState(0);
+  const [selected, setSelected] = useState<number | undefined>();
+  const [highlight, setHighlight] = useState<number | undefined>();
+  const [draft, setDraft] = useState<string | undefined>();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const isle = useMemo(() => ({ name: islandName(makeRand(Date.now() % 1e9)), id: "" }), []);
-
-  const say = (text: string, shareIt = false) => {
-    setLocal((l) => [text, ...l].slice(0, 40));
-    if (shareIt) db.insert(app.news, { text, island: isle.name });
-  };
-  const sayRef = useRef(say);
-  sayRef.current = say;
-
-  const world = useMemo<Sim>(
-    () =>
-      createWorld(mods, {
-        events: {
-          speciesBorn: (s) => sayRef.current(`${s.name} branched off from ${s.parent}.`),
-          speciesExtinct: (s) => {
-            if (s.peak >= NOTABLE) sayRef.current(`${s.name} died out here.`, s.origin === "designed");
-          },
-        },
-      }),
-    [],
-  );
-
-  // Shared data.
-  const pool = useAll(app.species.orderBy("$createdAt", "desc").limit(300));
-  const migrants = useAll(app.migrants.orderBy("$createdAt", "desc").limit(40));
-  const islands = useAll(app.islands.select("name", "keeper", "population", "census", "$updatedAt").orderBy("$updatedAt", "desc").limit(60));
-  const news = useAll(app.news.orderBy("$createdAt", "desc").limit(40));
-
-  // Seed the island once the gene pool has loaded: the starters, plus a few designed species.
-  const seeded = useRef(false);
-  const known = useRef(new Set<string>());
-  useEffect(() => {
-    if (!pool.data) return;
-    if (!seeded.current) {
-      seeded.current = true;
-      for (const s of starters) world.spawn({ ...s, origin: "native" }, 18);
-      const designed = pool.data.filter((s) => s.origin === "designed");
-      for (let k = 0; k < 3 && designed.length; k++) {
-        const s = designed.splice(Math.floor(Math.random() * designed.length), 1)[0];
-        world.spawn(seedFrom(s), 8);
-      }
-      for (const s of pool.data) known.current.add(s.id);
-      const row = db.insert(app.islands, { name: isle.name, keeper: whoRef.current, population: 0, census: [] });
-      isle.id = row.value.id;
-      return;
-    }
-    // A species someone just released arrives on every island.
-    for (const s of pool.data) {
-      if (known.current.has(s.id)) continue;
-      known.current.add(s.id);
-      if (s.origin !== "designed") continue;
-      world.spawn(seedFrom(s), 10, { x: world.width / 2, y: world.height / 2 });
-      say(`${s.author} released ${s.name} (${s.base}).`);
-    }
-  }, [pool.data]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Run the island.
-  useEffect(() => {
-    const cv = canvas.current!;
-    const ctx = cv.getContext("2d")!;
-    const renderer = new Renderer(world);
-    let raf = 0;
-    let frames = 0;
-    const resize = () => {
-      const r = cv.getBoundingClientRect();
-      cv.width = r.width * devicePixelRatio;
-      cv.height = r.height * devicePixelRatio;
-    };
-    resize();
-    addEventListener("resize", resize);
-    const loop = () => {
-      for (let i = 0; i < TICKS_PER_FRAME; i++) world.step();
-      renderer.draw(ctx, { highlight: highlightRef.current, selected: selectedRef.current });
-      if (++frames % 15 === 0) setFrame(frames);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    const click = (e: MouseEvent) => {
-      const r = cv.getBoundingClientRect();
-      const p = renderer.toWorld(ctx, (e.clientX - r.left) * devicePixelRatio, (e.clientY - r.top) * devicePixelRatio);
-      const near = world.near(p.x, p.y, 25);
-      let best: Creature | undefined;
-      let bd = Infinity;
-      for (const c of near) {
-        const [dx, dy] = world.delta(p.x, p.y, c.x, c.y);
-        const d = dx * dx + dy * dy;
-        if (d < bd) [bd, best] = [d, c];
-      }
-      setSelected(best);
-    };
-    cv.addEventListener("click", click);
-    return () => {
-      cancelAnimationFrame(raf);
-      removeEventListener("resize", resize);
-      cv.removeEventListener("click", click);
-    };
-  }, [world]);
+  const map = useRef<HTMLCanvasElement>(null);
+  const cam = useRef<Camera>({ x: 0, y: 0, zoom: 0 });
   const highlightRef = useRef(highlight);
   highlightRef.current = highlight;
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
 
-  // Census for the archipelago view; announce evolved species that make it big.
-  const announced = useRef(new Set<string>());
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (!isle.id) return;
-      const census = [...world.species.values()]
-        .filter((s) => s.count > 0)
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 12)
-        .map((s) => ({ name: s.name, base: s.base, count: s.count, hue: Math.round(s.founder.hue ?? 0) }));
-      db.update(app.islands, isle.id, { population: world.creatures.length, census, keeper: whoRef.current });
-      for (const s of world.species.values()) {
-        if (s.origin === "evolved" && s.count >= NOTABLE && !announced.current.has(s.name)) {
-          announced.current.add(s.name);
-          db.insert(app.species, {
-            name: s.name,
-            base: s.base,
-            genome: s.founder,
-            author: `evolved on ${isle.name}`,
-            origin: "evolved",
-            parentName: s.parent ?? null,
-            description: null,
-          });
-          say(`${s.name} evolved from ${s.parent} on ${isle.name} and is thriving.`, true);
-        }
-      }
-    }, CENSUS_EVERY_MS);
-    return () => clearInterval(t);
-  }, [world]); // eslint-disable-line react-hooks/exhaustive-deps
+  const news = useAll(app.news.orderBy("$createdAt", "desc").limit(50));
+  const pool = useAll(app.species.orderBy("$createdAt", "desc").limit(200));
 
-  // Migration: now and then a creature sails off; creatures from other islands wash ashore.
-  const migrantsRef = useRef(migrants.data);
-  migrantsRef.current = migrants.data;
   useEffect(() => {
-    const out = setInterval(() => {
-      if (world.creatures.length < 80) return;
-      const c = world.creatures[Math.floor(Math.random() * world.creatures.length)];
-      world.remove(c);
-      db.insert(app.migrants, { fromIsland: isle.name, speciesName: c.species, base: c.base, genome: c.genome, generation: c.generation });
-    }, EMIGRATE_EVERY_MS);
-    const inn = setInterval(() => {
-      const waiting = (migrantsRef.current ?? []).filter((m) => m.fromIsland !== isle.name);
-      if (!waiting.length) return;
-      const m = waiting[Math.floor(Math.random() * waiting.length)];
-      db.delete(app.migrants, m.id);
-      const edge = Math.random() < 0.5 ? { x: 0, y: Math.random() * world.height } : { x: Math.random() * world.width, y: 0 };
-      if (!world.species.has(m.speciesName)) say(`${m.speciesName} washed ashore from ${m.fromIsland}.`);
-      world.spawn({ name: m.speciesName, base: m.base, genome: m.genome as Genome, origin: "evolved", generation: m.generation }, 1, edge);
-      // Rescue: if a whole base form died out here, a small group drifts in.
-      for (const base of world.bases.keys()) {
-        if (world.creatures.some((c) => c.base === base)) continue;
-        const options = starters.filter((s) => s.base === base);
-        const s = options[Math.floor(Math.random() * options.length)];
-        if (s) {
-          world.spawn({ ...s, origin: "native" }, 10, edge);
-          say(`All ${base} life had died out. A raft of ${s.name} drifted in.`);
-        }
-      }
-    }, IMMIGRATE_EVERY_MS);
-    return () => {
-      clearInterval(out);
-      clearInterval(inn);
+    let pending = false;
+    conn.onChange = () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        setVersion((v) => v + 1);
+      });
     };
-  }, [world]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [conn]);
+
+  // Draw, and let people pan and zoom.
+  useEffect(() => {
+    const cv = canvas.current!;
+    const ctx = cv.getContext("2d")!;
+    const renderer = new Renderer(conn);
+    let raf = 0;
+    let lastView = "";
+    const size = () => {
+      const r = cv.getBoundingClientRect();
+      cv.width = r.width * devicePixelRatio;
+      cv.height = r.height * devicePixelRatio;
+    };
+    size();
+    addEventListener("resize", size);
+
+    const clamp = () => {
+      const h = conn.hello;
+      if (!h) return;
+      const c = cam.current;
+      const fit = Math.min(cv.width / h.width, cv.height / h.height) * 0.92;
+      if (!c.zoom) {
+        // First look: the whole world on the big screen, a closer look for players.
+        c.zoom = screen ? fit : Math.max(fit, Math.min(cv.width, cv.height) / 700);
+        c.x = screen ? h.width / 2 : h.width * (0.25 + Math.random() * 0.5);
+        c.y = screen ? h.height / 2 : h.height * (0.25 + Math.random() * 0.5);
+      }
+      c.zoom = Math.max(fit, Math.min(3.5 * devicePixelRatio, c.zoom));
+      const halfW = cv.width / c.zoom / 2;
+      const halfH = cv.height / c.zoom / 2;
+      c.x = halfW * 2 >= h.width ? h.width / 2 : Math.max(halfW, Math.min(h.width - halfW, c.x));
+      c.y = halfH * 2 >= h.height ? h.height / 2 : Math.max(halfH, Math.min(h.height - halfH, c.y));
+    };
+
+    const loop = (now: number) => {
+      clamp();
+      renderer.draw(ctx, cam.current, { highlight: highlightRef.current, selected: selectedRef.current, now });
+      const m = map.current;
+      if (m) renderer.drawMap(m.getContext("2d")!, cam.current, cv.width, cv.height);
+      const v = Renderer.view(cam.current, cv.width, cv.height);
+      const key = [v.x, v.y, v.w, v.h].map((n) => Math.round(n / 20)).join();
+      if (key !== lastView && conn.hello) {
+        lastView = key;
+        conn.send({ type: "view", x: v.x, y: v.y, w: v.w, h: v.h });
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+
+    // Pointer: drag to pan, pinch or wheel to zoom, tap to inspect.
+    const pointers = new Map<number, { x: number; y: number }>();
+    let moved = 0;
+    let pinch = 0;
+    const local = (e: PointerEvent | WheelEvent) => {
+      const r = cv.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * devicePixelRatio, y: (e.clientY - r.top) * devicePixelRatio };
+    };
+    const zoomAt = (sx: number, sy: number, factor: number) => {
+      const c = cam.current;
+      const before = renderer.toWorld(c, cv.width, cv.height, sx, sy);
+      c.zoom *= factor;
+      clamp();
+      const after = renderer.toWorld(c, cv.width, cv.height, sx, sy);
+      c.x += before.x - after.x;
+      c.y += before.y - after.y;
+    };
+    const down = (e: PointerEvent) => {
+      cv.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, local(e));
+      moved = 0;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    };
+    const move = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      const q = local(e);
+      if (pointers.size === 1) {
+        cam.current.x -= (q.x - p.x) / cam.current.zoom;
+        cam.current.y -= (q.y - p.y) / cam.current.zoom;
+        moved += Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
+      }
+      pointers.set(e.pointerId, q);
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch);
+        pinch = d;
+        moved += 100;
+      }
+    };
+    const up = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId);
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = 0;
+      if (!p || moved > 8 * devicePixelRatio) return;
+      // A tap: inspect the nearest creature.
+      const w = renderer.toWorld(cam.current, cv.width, cv.height, p.x, p.y);
+      let best: number | undefined;
+      let bd = (30 / cam.current.zoom) ** 2 * devicePixelRatio * devicePixelRatio;
+      for (const c of conn.curr) {
+        const d = (c.x - w.x) ** 2 + (c.y - w.y) ** 2;
+        if (d < bd) [bd, best] = [d, c.id];
+      }
+      setSelected(best);
+      if (best !== undefined) conn.send({ type: "inspect", id: best });
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const p = local(e);
+      zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+    };
+    cv.addEventListener("pointerdown", down);
+    cv.addEventListener("pointermove", move);
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("resize", size);
+      cv.removeEventListener("pointerdown", down);
+      cv.removeEventListener("pointermove", move);
+      cv.removeEventListener("pointerup", up);
+      cv.removeEventListener("pointercancel", up);
+      cv.removeEventListener("wheel", wheel);
+    };
+  }, [conn, screen]);
+
+  // Keep the inspector fresh while something is selected.
+  useEffect(() => {
+    if (selected === undefined) return;
+    const t = setInterval(() => conn.send({ type: "inspect", id: selected }), 1000);
+    return () => clearInterval(t);
+  }, [conn, selected]);
+
+  const flyTo = (s: SpeciesInfo) => {
+    if (s.count > 0) {
+      cam.current.x = s.x;
+      cam.current.y = s.y;
+      const cv = canvas.current!;
+      cam.current.zoom = Math.max(cam.current.zoom, Math.min(cv.width, cv.height) / 600);
+    }
+  };
 
   const release = (seed: SpeciesSeed & { description: string }) => {
     db.insert(app.species, {
       name: seed.name,
       base: seed.base,
-      genome: world.completeGenome(seed.base, seed.genome),
+      genome: catalog.completeGenome(seed.base, seed.genome),
       author: who,
       origin: "designed",
       description: seed.description || null,
       parentName: null,
+      x: cam.current.x,
+      y: cam.current.y,
     });
-    db.insert(app.news, { text: `${who} released ${seed.name}, a new ${seed.base} species.`, island: isle.name });
     setTab("life");
   };
 
-  const living = [...world.species.values()]
-    .filter((s) => s.count > 0 || (s.extinctAt !== undefined && world.tick - s.extinctAt < 1200 && s.peak >= 5))
-    .sort((a, b) => b.count - a.count);
-  const byBase = new Map<string, number>();
-  for (const c of world.creatures) byBase.set(c.base, (byBase.get(c.base) ?? 0) + 1);
+  const detail = conn.detail && conn.detail.id === selected ? conn.detail : undefined;
+  const taken = (n: string) => !!pool.data?.some((s) => s.name === n) || conn.species.some((s) => s.name === n);
 
   return (
     <div className={screen ? "layout screen" : "layout"}>
       <main className="stage">
         <canvas ref={canvas} />
         <div className="hud">
-          <strong>{isle.name}</strong>
+          <strong>The Coevolving World</strong>
           <span>
-            {[...byBase].map(([b, n]) => `${n} ${b}`).join(" · ")} · {living.filter((s) => s.count > 0).length} species
+            {conn.connected
+              ? `${Object.entries(conn.byBase).map(([b, n]) => `${n} ${b}`).join(" · ")} · ${conn.species.filter((s) => s.count > 0).length} species`
+              : "connecting to the world…"}
           </span>
         </div>
-        {selected && selected.alive && <Inspector world={world} c={selected} onClose={() => setSelected(undefined)} onHighlight={setHighlight} />}
-        {screen && <Ticker items={(news.data ?? []).map((n) => `${n.text} (${n.island})`)} />}
+        <canvas ref={map} className="minimap" width={180} height={120} />
+        {detail && <Inspector catalog={catalog} d={detail} onClose={() => setSelected(undefined)} onHighlight={() => setHighlight(conn.species.find((s) => s.name === detail.species)?.idx)} />}
+        {screen && <Ticker items={(news.data ?? []).map((n) => n.text)} />}
       </main>
       <aside className="panel">
         <header>
           <div className="ornament">✦</div>
           <h1>Coevolution</h1>
           <div className="ornament">✦</div>
-          <p className="sub">Carbon and silicon life, evolving on everyone&apos;s islands. Design a species, release it, and watch it spread.</p>
+          <p className="sub">One world of carbon and silicon life, evolving for the whole conference. Design a species, release it, and watch what becomes of it.</p>
           {!screen && (
             <label className="name">
-              You are{" "}
-              <input value={name} placeholder="your name" maxLength={40} onChange={(e) => setName(e.target.value)} />
+              You are <input value={name} placeholder="your name" maxLength={40} onChange={(e) => setName(e.target.value)} />
             </label>
           )}
         </header>
         <nav>
-          {(["life", "design", "world", "rules"] as Tab[]).map((t) => (
+          {(["life", "design", "change", "news"] as Tab[]).map((t) => (
             <button key={t} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>
-              {{ life: "Life here", design: "Design a species", world: "Archipelago", rules: "Rules" }[t]}
+              {{ life: "Life", design: "Design a species", change: "Change the world", news: "News" }[t]}
             </button>
           ))}
         </nav>
         <section>
           {tab === "life" && (
             <>
+              <p className="muted hint">Drag to move, scroll or pinch to zoom, tap a creature to look closer. Tap a species to find it.</p>
               <ul className="species">
-                {living.map((s) => (
-                  <SpeciesRow key={s.name} s={s} on={highlight === s.name} onClick={() => setHighlight(highlight === s.name ? undefined : s.name)} />
+                {conn.species.map((s) => (
+                  <SpeciesRow
+                    key={s.name}
+                    s={s}
+                    on={highlight === s.idx}
+                    onClick={() => {
+                      setHighlight(highlight === s.idx ? undefined : s.idx);
+                      if (highlight !== s.idx) flyTo(s);
+                    }}
+                  />
                 ))}
               </ul>
-              <h3>Here</h3>
-              <ul className="log">{local.slice(0, 12).map((t, i) => <li key={i}>{t}</li>)}</ul>
             </>
           )}
-          {tab === "design" && <Designer world={world} who={who} onRelease={release} taken={(n) => !!pool.data?.some((s) => s.name === n) || world.species.has(n)} />}
-          {tab === "world" && (
+          {tab === "design" && (
+            <Designer
+              world={catalog}
+              who={who}
+              onRelease={release}
+              taken={taken}
+              onNewForm={() => {
+                setDraft("A new form of life, besides carbon and silicon: ");
+                setTab("change");
+              }}
+            />
+          )}
+          {tab === "news" && (
             <>
-              <h3>Islands</h3>
-              <ul className="islands">
-                {(islands.data ?? [])
-                  .filter((i) => i.population > 0 && Date.now() - +new Date(i.$updatedAt) < 120_000)
-                  .map((i) => (
-                    <li key={i.id}>
-                      <strong>{i.name}</strong> <span className="muted">kept by {i.keeper} · {i.population} creatures</span>
-                      <div className="chips">
-                        {(i.census as { name: string; base: string; count: number; hue: number }[]).slice(0, 6).map((c) => (
-                          <span key={c.name} className={`chip ${c.base}`} style={{ borderColor: `hsl(${c.hue},60%,68%)` }}>{c.name} {c.count}</span>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-              </ul>
-              <h3>News from everywhere</h3>
-              <ul className="log">{(news.data ?? []).map((n) => <li key={n.id}>{n.text} <span className="muted">· {n.island}</span></li>)}</ul>
+              <h3>What happened</h3>
+              <ul className="log">{(news.data ?? []).map((n) => <li key={n.id}>{n.text}</li>)}</ul>
               <h3>Gene pool</h3>
               <ul className="log">
-                {(pool.data ?? []).slice(0, 40).map((s) => (
+                {(pool.data ?? []).slice(0, 60).map((s) => (
                   <li key={s.id}>
-                    <strong>{s.name}</strong> <span className="muted">{s.base}, {s.origin === "designed" ? `by ${s.author}` : `${s.author}, from ${s.parentName}`}</span>
+                    <strong>{s.name}</strong> <span className="muted">{s.base}, {s.origin === "designed" ? `by ${s.author}` : `evolved from ${s.parentName}`}</span>
                     {s.description && <div className="muted">{s.description}</div>}
                   </li>
                 ))}
               </ul>
             </>
           )}
-          {tab === "rules" && <Rules />}
+          {tab === "change" && <ChangeIt who={who} draft={draft} onDraftUsed={() => setDraft(undefined)} />}
         </section>
       </aside>
     </div>
   );
 }
 
-function seedFrom(s: { name: string; base: string; genome: unknown; author: string; origin: string; parentName?: string | null }): SpeciesSeed {
-  return { name: s.name, base: s.base, genome: s.genome as Genome, author: s.author, origin: s.origin === "designed" ? "designed" : "evolved", parent: s.parentName ?? undefined };
-}
-
-function SpeciesRow({ s, on, onClick }: { s: Species; on: boolean; onClick: () => void }) {
-  const hue = s.founder.hue ?? 0;
+function SpeciesRow({ s, on, onClick }: { s: SpeciesInfo; on: boolean; onClick: () => void }) {
   return (
     <li className={on ? "on" : ""} onClick={onClick}>
-      <span className={`dot ${s.base}`} style={{ background: `hsl(${hue},70%,68%)`, color: `hsla(${hue},70%,60%,0.6)` }} />
+      <span className={`dot ${s.base}`} style={{ background: `hsl(${s.hue},70%,68%)`, color: `hsla(${s.hue},70%,60%,0.6)` }} />
       <span className="sname">
         {s.name}
         <span className="muted">
@@ -333,7 +332,7 @@ function SpeciesRow({ s, on, onClick }: { s: Species; on: boolean; onClick: () =
           {s.origin === "designed" && s.author ? `, by ${s.author}` : s.parent ? `, from ${s.parent}` : ""}
         </span>
       </span>
-      <Sparkline values={[...s.history, s.count]} hue={hue} />
+      <Sparkline values={[...s.history, s.count]} hue={s.hue} />
       <span className="count">{s.count || "†"}</span>
     </li>
   );
@@ -342,7 +341,7 @@ function SpeciesRow({ s, on, onClick }: { s: Species; on: boolean; onClick: () =
 function Ticker({ items }: { items: string[] }) {
   return (
     <div className="ticker">
-      <div>{items.slice(0, 12).join("   ·   ")}</div>
+      <div>{items.slice(0, 12).join("   ✦   ")}</div>
     </div>
   );
 }

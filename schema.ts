@@ -1,11 +1,11 @@
 import { schema as s } from "jazz-tools";
 
-// The shared data of every island. Islands (one per browser tab) run their own
-// simulation; Jazz connects them: species people design go to a shared gene pool,
-// creatures migrate between islands, and news of what happens is shared.
+// The shared data of the world. The world itself (where every creature is) lives
+// in the world server's memory and streams to browsers; Jazz holds what people
+// make and what is worth remembering.
 export const schema = s.defineSchema({
-  // A species released into the shared gene pool, by a person or by an island
-  // where a new species emerged on its own.
+  // A species in the gene pool: designed by a person, or evolved in the world and
+  // notable enough to remember.
   species: s
     .table({
       name: s.string(),
@@ -15,42 +15,35 @@ export const schema = s.defineSchema({
       author: s.string(), // display name
       origin: s.enum("designed", "evolved"),
       parentName: s.string().optional(),
+      // Where in the world a designed species is released.
+      x: s.float().optional(),
+      y: s.float().optional(),
     })
     .indexOnly(["origin"]),
 
-  // A creature travelling between islands.
-  migrants: s.table({
-    fromIsland: s.string(),
-    speciesName: s.string(),
-    base: s.string(),
-    genome: s.json(),
-    generation: s.int(),
+  // Changes people ask for: anything at all, from "add weather" to "make silicon sing".
+  // The agent (or anyone with a laptop) builds them; their progress is recorded in
+  // suggestions.json in the repo, so it ships with the change itself.
+  suggestions: s.table({
+    text: s.string(),
+    author: s.string(),
+    gap: s.string().optional(), // which "Not yet" item it answers, if any
   }),
 
-  // Islands report what lives on them, so everyone can see the archipelago.
-  islands: s
-    .table({
-      name: s.string(),
-      keeper: s.string(),
-      population: s.int(),
-      census: s.json(), // [{ name, base, count, hue }]
-    }),
-
-  // Short lines of news: arrivals, extinctions, new species.
+  // Short lines of news: releases, new species, extinctions.
   news: s.table({
     text: s.string(),
-    island: s.string(),
+    kind: s.string(),
   }),
 });
 
 const { definePermissions, session } = schema;
 const mine = { $createdBy: session.user };
 
-// Anyone may read everything and add to it; people change only their own rows.
-// Migrants may be taken (deleted) by any island: that's how they arrive somewhere.
+// Anyone may read everything and release species; people change only their own.
+// News is written by the world server (backend authority) and read by everyone.
 export const permissions = definePermissions({
   species: { read: true, insert: true, update: mine, delete: mine },
-  migrants: { read: true, insert: true, delete: true },
-  islands: { read: true, insert: true, update: mine, delete: mine },
-  news: { read: true, insert: true, delete: mine },
+  news: { read: true },
+  suggestions: { read: true, insert: true, update: mine, delete: mine },
 });
