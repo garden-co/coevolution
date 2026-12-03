@@ -39,6 +39,9 @@ export default function About() {
           shared conversation, with agents listening to everybody&apos;s input and splitting the work among
           themselves.
         </p>
+        <p>
+          The game&apos;s source code is on <a href="https://github.com/garden-co/coevolution">GitHub</a>.
+        </p>
         <p className="muted">
           Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>, which explores
           intentional coevolution between humans and machines.
