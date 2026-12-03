@@ -13,6 +13,9 @@ import { Sparkline } from "./Sparkline";
 
 type Tab = "life" | "design" | "change" | "news";
 
+/** Pixel density to draw at: sharp enough, without the cost of 3x screens. */
+const dpr = typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+
 function useName(): [string, (n: string) => void] {
   const [name, setName] = useState(() => localStorage.getItem("coev-name") ?? "");
   return [name, (n) => {
@@ -80,8 +83,8 @@ function Playing({ conn }: { conn: Connection }) {
     let lastView = "";
     const size = () => {
       const r = cv.getBoundingClientRect();
-      cv.width = r.width * devicePixelRatio;
-      cv.height = r.height * devicePixelRatio;
+      cv.width = r.width * dpr;
+      cv.height = r.height * dpr;
     };
     size();
     addEventListener("resize", size);
@@ -106,18 +109,22 @@ function Playing({ conn }: { conn: Connection }) {
         c.x = h.width / 2;
         c.y = h.height / 2;
       }
-      c.zoom = Math.max(fit, Math.min(3.5 * devicePixelRatio, c.zoom));
+      c.zoom = Math.max(fit, Math.min(3.5 * dpr, c.zoom));
       const halfW = cv.width / c.zoom / 2;
       const halfH = cv.height / c.zoom / 2;
       c.x = halfW * 2 >= h.width ? h.width / 2 : Math.max(halfW, Math.min(h.width - halfW, c.x));
       c.y = halfH * 2 >= h.height ? h.height / 2 : Math.max(halfH, Math.min(h.height - halfH, c.y));
     };
 
+    let mapAt = 0;
     const loop = (now: number) => {
       clamp();
       renderer.draw(ctx, cam.current, { highlight: highlightRef.current, selected: selectedRef.current, now });
       const m = map.current;
-      if (m) renderer.drawMap(m.getContext("2d")!, cam.current, cv.width, cv.height);
+      if (m && now - mapAt > 400) {
+        mapAt = now;
+        renderer.drawMap(m.getContext("2d")!, cam.current, cv.width, cv.height);
+      }
       const v = Renderer.view(cam.current, cv.width, cv.height);
       const key = [v.x, v.y, v.w, v.h].map((n) => Math.round(n / 20)).join();
       if (key !== lastView && conn.hello) {
@@ -134,7 +141,7 @@ function Playing({ conn }: { conn: Connection }) {
     let pinch = 0;
     const local = (e: PointerEvent | WheelEvent) => {
       const r = cv.getBoundingClientRect();
-      return { x: (e.clientX - r.left) * devicePixelRatio, y: (e.clientY - r.top) * devicePixelRatio };
+      return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr };
     };
     const zoomAt = (sx: number, sy: number, factor: number) => {
       const c = cam.current;
@@ -176,11 +183,11 @@ function Playing({ conn }: { conn: Connection }) {
       const p = pointers.get(e.pointerId);
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinch = 0;
-      if (!p || moved > 8 * devicePixelRatio) return;
+      if (!p || moved > 8 * dpr) return;
       // A tap: inspect the nearest creature.
       const w = renderer.toWorld(cam.current, cv.width, cv.height, p.x, p.y);
       let best: number | undefined;
-      let bd = (30 / cam.current.zoom) ** 2 * devicePixelRatio * devicePixelRatio;
+      let bd = (30 / cam.current.zoom) ** 2 * dpr * dpr;
       for (const c of conn.curr) {
         const d = (c.x - w.x) ** 2 + (c.y - w.y) ** 2;
         if (d < bd) [bd, best] = [d, c.id];

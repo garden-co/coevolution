@@ -44,6 +44,7 @@ export class Connection {
   private ws?: WebSocket;
   private closed = false;
   private lastView = "";
+  private moving: Seen[] = [];
 
   constructor() {
     this.open();
@@ -113,7 +114,13 @@ export class Connection {
       const c = this.curr[i];
       const p = this.prev.get(c.id);
       if (!p || Math.abs(p.x - c.x) > 80 || Math.abs(p.y - c.y) > 80) out[i] = c;
-      else out[i] = { ...c, x: p.x + (c.x - p.x) * t, y: p.y + (c.y - p.y) * t };
+      else {
+        const m = this.moving[i] ?? (this.moving[i] = { ...c });
+        Object.assign(m, c);
+        m.x = p.x + (c.x - p.x) * t;
+        m.y = p.y + (c.y - p.y) * t;
+        out[i] = m;
+      }
     }
     return out;
   }
@@ -136,6 +143,11 @@ for (const m of mods) {
 
 export class Renderer {
   private ground = document.createElement("canvas");
+  /** The ground, blurred once whenever it changes, so frames don't blur it again. */
+  private soft = document.createElement("canvas");
+  /** Creature sprites (glow and body), drawn once per look and zoom level. */
+  private sprites = new Map<string, HTMLCanvasElement>();
+  private spriteZoom = 0;
   private image?: ImageData;
   private groundVersion = -1;
   private stars: [number, number, number][] = Array.from({ length: 400 }, () => [Math.random(), Math.random(), Math.random() < 0.15 ? 2 : 1]);
@@ -181,6 +193,62 @@ export class Renderer {
       px[i * 4 + 3] = 255;
     }
     this.ground.getContext("2d")!.putImageData(this.image, 0, 0);
+    const k = 8;
+    if (this.soft.width !== g.cols * k) {
+      this.soft.width = g.cols * k;
+      this.soft.height = g.rows * k;
+    }
+    const sx = this.soft.getContext("2d")!;
+    sx.filter = `blur(${k * 0.9}px)`;
+    sx.imageSmoothingEnabled = true;
+    sx.drawImage(this.ground, -k, -k, this.soft.width + 2 * k, this.soft.height + 2 * k);
+    sx.filter = "none";
+  }
+
+  /** One creature's look as a small image: its glow, body and marks, at this zoom. */
+  private sprite(c: Seen, z: number, dim: boolean): HTMLCanvasElement {
+    const hue = Math.round(c.hue / 12) * 12;
+    const size = Math.round(c.size * 10) / 10;
+    const key = `${c.base}|${hue}|${size}|${c.hunter ? 1 : 0}|${dim ? 1 : 0}|${c.base === "silicon" ? Math.min(4, Math.floor(c.sense / 30)) : 0}`;
+    let img = this.sprites.get(key);
+    if (img) return img;
+    const r = 5 * size * z;
+    const half = Math.ceil(r * 2.6) + 2;
+    img = document.createElement("canvas");
+    img.width = img.height = half * 2;
+    const g = img.getContext("2d")!;
+    g.translate(half, half);
+    const silicon = c.base === "silicon";
+    if (!dim) {
+      const glow = g.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 2.4);
+      const a = (silicon ? 0.22 : 0.26) / Math.max(1, z);
+      glow.addColorStop(0, silicon ? `hsla(${hue}, 60%, 70%, ${a})` : `hsla(${hue}, 85%, 60%, ${a})`);
+      glow.addColorStop(1, `hsla(${hue}, 80%, 60%, 0)`);
+      g.fillStyle = glow;
+      g.fillRect(-half, -half, half * 2, half * 2);
+    }
+    g.fillStyle = silicon ? `hsla(${hue}, 40%, 82%, ${dim ? 0.12 : 0.95})` : `hsla(${hue}, 78%, 66%, ${dim ? 0.12 : 0.95})`;
+    const base = bases.get(c.base);
+    if (base?.draw) base.draw(g, { id: 0, genome: { sense: c.sense } } as unknown as Creature, r, 0);
+    else {
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (silicon && !dim) {
+      g.strokeStyle = "rgba(235,180,141,0.8)";
+      g.lineWidth = Math.max(0.6, 0.8 * z);
+      g.stroke();
+    }
+    if (c.hunter && !dim) {
+      g.strokeStyle = "rgba(34,17,31,0.75)";
+      g.lineWidth = Math.max(0.8, 1.3 * z);
+      g.beginPath();
+      g.arc(0, 0, r * 0.55, -0.6, 0.6);
+      g.stroke();
+    }
+    this.sprites.set(key, img);
+    return img;
   }
 
   draw(ctx: CanvasRenderingContext2D, cam: Camera, opts: { highlight?: number; selected?: number; now: number }) {
@@ -197,21 +265,13 @@ export class Renderer {
     const t = opts.now / 16;
 
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.6)";
-    ctx.shadowBlur = 40;
-    roundRect(ctx, ox, oy, W, H, 22);
-    ctx.fillStyle = "#1e0f1c";
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
     roundRect(ctx, ox, oy, W, H, 22);
     ctx.clip();
+    ctx.fillStyle = "#1e0f1c";
+    ctx.fillRect(ox, oy, W, H);
     if (this.conn.ground) {
       ctx.imageSmoothingEnabled = true;
-      ctx.filter = `blur(${Math.max(2, (hello.width / hello.cols) * z * 0.7)}px)`;
-      ctx.drawImage(this.ground, ox, oy, W, H);
-      ctx.filter = "none";
+      ctx.drawImage(this.soft, ox, oy, W, H);
     }
 
     // The sunniest ground gets a soft rainbow beam, strongest at midday.
@@ -244,52 +304,60 @@ export class Renderer {
     }
 
     const seen = this.conn.positions(opts.now);
-    ctx.translate(ox, oy);
-    ctx.scale(z, z);
     const view = Renderer.view(cam, cw, ch);
-    const visible = seen.filter((c) => c.x > view.x - 30 && c.x < view.x + view.w + 30 && c.y > view.y - 30 && c.y < view.y + view.h + 30);
-
-    // Glow under every creature, added light so crowds shimmer.
-    ctx.globalCompositeOperation = "lighter";
-    const glow = 1 / Math.max(1, z);
-    for (const c of visible) {
-      if (opts.highlight !== undefined && c.species !== opts.highlight) continue;
-      const r = 5 * c.size;
-      ctx.fillStyle = c.base === "silicon" ? `hsla(${c.hue}, 60%, 70%, ${0.1 * glow})` : `hsla(${c.hue}, 85%, 60%, ${0.12 * glow})`;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, r * 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalCompositeOperation = "source-over";
     let selected: Seen | undefined;
-    for (const c of visible) {
-      if (c.id === opts.selected) selected = c;
-      const base = bases.get(c.base);
-      const r = 5 * c.size;
-      const dim = opts.highlight !== undefined && c.species !== opts.highlight;
-      const silicon = c.base === "silicon";
-      ctx.fillStyle = silicon ? `hsla(${c.hue}, 40%, 82%, ${dim ? 0.12 : 0.95})` : `hsla(${c.hue}, 78%, 66%, ${dim ? 0.12 : 0.95})`;
-      ctx.save();
-      ctx.translate(c.x, c.y);
-      if (base?.draw) base.draw(ctx, { id: c.id, genome: { sense: c.sense } } as unknown as Creature, r, t);
-      else {
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
+    // Sprites are drawn for one zoom; when the zoom changes a lot, draw them afresh.
+    if (Math.abs(z / this.spriteZoom - 1) > 0.25 || this.sprites.size > 4000) {
+      this.sprites.clear();
+      this.spriteZoom = z;
+    }
+    const sz = this.spriteZoom;
+    const close = 5 * z > 14; // zoomed in: few creatures, draw them alive
+    if (!close) {
+      for (const c of seen) {
+        if (c.x < view.x - 30 || c.x > view.x + view.w + 30 || c.y < view.y - 30 || c.y > view.y + view.h + 30) continue;
+        if (c.id === opts.selected) selected = c;
+        const dim = opts.highlight !== undefined && c.species !== opts.highlight;
+        const img = this.sprite(c, sz, dim);
+        const scale = z / sz;
+        const w = img.width * scale;
+        ctx.drawImage(img, ox + c.x * z - w / 2, oy + c.y * z - w / 2, w, w);
       }
-      if (silicon && !dim) {
-        ctx.strokeStyle = "rgba(235,180,141,0.8)";
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
+      ctx.translate(ox, oy);
+      ctx.scale(z, z);
+    } else {
+      ctx.translate(ox, oy);
+      ctx.scale(z, z);
+      for (const c of seen) {
+        if (c.x < view.x - 30 || c.x > view.x + view.w + 30 || c.y < view.y - 30 || c.y > view.y + view.h + 30) continue;
+        if (c.id === opts.selected) selected = c;
+        const base = bases.get(c.base);
+        const r = 5 * c.size;
+        const dim = opts.highlight !== undefined && c.species !== opts.highlight;
+        const silicon = c.base === "silicon";
+        ctx.fillStyle = silicon ? `hsla(${c.hue}, 40%, 82%, ${dim ? 0.12 : 0.95})` : `hsla(${c.hue}, 78%, 66%, ${dim ? 0.12 : 0.95})`;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        if (base?.draw) base.draw(ctx, { id: c.id, genome: { sense: c.sense } } as unknown as Creature, r, t);
+        else {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (silicon && !dim) {
+          ctx.strokeStyle = "rgba(235,180,141,0.8)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+        if (c.hunter && !dim) {
+          ctx.strokeStyle = "rgba(34,17,31,0.75)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.55, -0.6, 0.6);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      if (c.hunter && !dim) {
-        ctx.strokeStyle = "rgba(34,17,31,0.75)";
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.55, -0.6, 0.6);
-        ctx.stroke();
-      }
-      ctx.restore();
     }
     if (selected) {
       ctx.strokeStyle = "#f6ead8";
@@ -327,9 +395,7 @@ export class Renderer {
     ctx.clearRect(0, 0, mw, mh);
     if (!hello) return;
     this.buildGround();
-    ctx.filter = "blur(1px)";
-    ctx.drawImage(this.ground, 0, 0, mw, mh);
-    ctx.filter = "none";
+    ctx.drawImage(this.soft, 0, 0, mw, mh);
     const s = mw / hello.width;
     ctx.fillStyle = "rgba(246,234,216,0.7)";
     for (const sp of this.conn.species) if (sp.count > 0) ctx.fillRect(sp.x * s - 1, sp.y * s - 1, 2, 2);
