@@ -119,6 +119,8 @@ export interface World {
   fields: Map<string, Float32Array>;
   fieldDefs: Map<string, FieldDef>;
   mods: Mod[];
+  /** Smooth noise from 0 to 1 at a point, fixed for this island: for natural-looking ground. */
+  noise(x: number, y: number, scale?: number): number;
   /** Light from 0 to 1 at a point, now (day and night, sunny and shady ground). */
   light(x: number, y: number): number;
   field(id: string): Float32Array;

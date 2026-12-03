@@ -35,8 +35,8 @@ export const carbon: Mod = {
     {
       id: "plants",
       label: "Plants",
-      tint: [70, 140, 60],
-      initial: (x, y, w) => 0.3 + 0.5 * w.rand(),
+      tint: [60, 170, 130],
+      initial: (x, y, w) => 0.15 + 0.75 * w.noise(x, y),
     },
   ],
   worldTick(world) {

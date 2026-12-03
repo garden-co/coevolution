@@ -73,6 +73,14 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
     for (const f of m.fields ?? []) fieldDefs.set(f.id, f);
   }
 
+  // Waves for world.noise(): whole numbers of cycles across the world, so it wraps.
+  const waves: [number, number, number, number][] = Array.from({ length: 6 }, (_, k) => [
+    Math.floor(rand() * 3) - 1 + (k % 2),
+    Math.floor(rand() * 3) - 1 + ((k + 1) % 2),
+    rand() * Math.PI * 2,
+    0.5 / (1 + k * 0.4),
+  ]);
+
   let nextId = 1;
   // Spatial hash of living creatures, rebuilt every tick.
   const bucket = 40;
@@ -99,6 +107,15 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
     mods,
     events,
     rand,
+
+    noise(x, y, scale = 120) {
+      // A few layered waves with random phases: cheap, smooth, wraps with the world.
+      let v = 0;
+      for (const [fx, fy, ph, amp] of waves) {
+        v += amp * Math.sin(((x * fx) / width + (y * fy) / height) * Math.PI * 2 * (240 / scale) + ph);
+      }
+      return Math.max(0, Math.min(1, 0.5 + v * 0.5));
+    },
 
     light(x, y) {
       // A slow day: one day lasts 2400 ticks (about 40 s). The east is sunnier.

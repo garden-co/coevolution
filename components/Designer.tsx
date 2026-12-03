@@ -83,10 +83,12 @@ function Preview({ world, base, genome }: { world: Sim; base: string; genome: Ge
       const ctx = cv.getContext("2d")!;
       ctx.clearRect(0, 0, cv.width, cv.height);
       const c = { id: 1, base, genome, memo: {} } as unknown as Creature;
-      const r = 4 * genome.size * 4;
+      const r = 28 * genome.size;
       ctx.save();
       ctx.translate(cv.width / 2, cv.height / 2);
-      ctx.fillStyle = `hsl(${genome.hue}, ${base === "silicon" ? 45 : 70}%, ${base === "silicon" ? 70 : 55}%)`;
+      ctx.fillStyle = base === "silicon" ? `hsl(${genome.hue}, 40%, 82%)` : `hsl(${genome.hue}, 78%, 66%)`;
+      ctx.shadowColor = `hsla(${genome.hue}, 80%, 65%, 0.8)`;
+      ctx.shadowBlur = 24;
       const b = world.bases.get(base);
       if (b?.draw) b.draw(ctx, c, r, t);
       else {
@@ -94,7 +96,9 @@ function Preview({ world, base, genome }: { world: Sim; base: string; genome: Ge
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = "rgba(255,255,255,0.15)";
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(235,180,141,0.3)";
+      ctx.setLineDash([3, 5]);
       ctx.beginPath();
       ctx.arc(0, 0, genome.sense, 0, Math.PI * 2);
       ctx.stroke();
@@ -105,5 +109,5 @@ function Preview({ world, base, genome }: { world: Sim; base: string; genome: Ge
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, [world, base, genome]);
-  return <canvas ref={ref} width={260} height={260} className="preview" />;
+  return <canvas ref={ref} width={340} height={400} className="preview" />;
 }

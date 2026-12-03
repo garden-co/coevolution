@@ -36,10 +36,10 @@ export const silicon: Mod = {
     {
       id: "minerals",
       label: "Minerals",
-      tint: [150, 120, 200],
-      initial: (x, y, w) => (w.rand() < 0.15 ? 0.6 : 0.05),
+      tint: [150, 90, 210],
+      initial: (x, y, w) => Math.max(0.03, (w.noise(y + 300, x + 500, 80) - 0.55) * 2.2),
     },
-    { id: "heat", label: "Heat", tint: [220, 120, 50], initial: () => 0 },
+    { id: "heat", label: "Heat", tint: [240, 150, 90], initial: () => 0 },
   ],
   worldTick(world) {
     if (world.tick % 4) return;

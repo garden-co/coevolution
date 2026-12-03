@@ -248,7 +248,9 @@ export function Game() {
       </main>
       <aside className="panel">
         <header>
+          <div className="ornament">✦</div>
           <h1>Coevolution</h1>
+          <div className="ornament">✦</div>
           <p className="sub">Carbon and silicon life, evolving on everyone&apos;s islands. Design a species, release it, and watch it spread.</p>
           {!screen && (
             <label className="name">
@@ -288,7 +290,7 @@ export function Game() {
                       <strong>{i.name}</strong> <span className="muted">kept by {i.keeper} · {i.population} creatures</span>
                       <div className="chips">
                         {(i.census as { name: string; base: string; count: number; hue: number }[]).slice(0, 6).map((c) => (
-                          <span key={c.name} className={`chip ${c.base}`} style={{ borderColor: `hsl(${c.hue},60%,55%)` }}>{c.name} {c.count}</span>
+                          <span key={c.name} className={`chip ${c.base}`} style={{ borderColor: `hsl(${c.hue},60%,68%)` }}>{c.name} {c.count}</span>
                         ))}
                       </div>
                     </li>
@@ -322,7 +324,7 @@ function SpeciesRow({ s, on, onClick }: { s: Species; on: boolean; onClick: () =
   const hue = s.founder.hue ?? 0;
   return (
     <li className={on ? "on" : ""} onClick={onClick}>
-      <span className={`dot ${s.base}`} style={{ background: `hsl(${hue},60%,55%)` }} />
+      <span className={`dot ${s.base}`} style={{ background: `hsl(${hue},70%,68%)`, color: `hsla(${hue},70%,60%,0.6)` }} />
       <span className="sname">
         {s.name}
         <span className="muted">
