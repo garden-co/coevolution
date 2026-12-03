@@ -55,10 +55,4 @@ Useful helpers on `world`: `gene(c, id)`, `near(x, y, r)`, `seek(c, fieldId, str
 
 ## Building a suggestion
 
-Suggestions from the game's "Change the world" tab are listed at `/api/suggestions`. When you build one, record it in `suggestions.json` under the suggestion's id, so the game shows its progress next to it:
-
-```json
-{ "01a23de3-…": { "status": "live", "note": "Rain now falls in the west and washes minerals downhill." } }
-```
-
-`status` is `building`, `live` or `declined`. If it filled a gap from `sim/not-yet.ts`, take that gap off the list.
+People ask for changes on Improv (improv.ai), in the Coevolution project. An agent there builds them and pushes to `main`, which deploys. When you build one, credit the person who asked in the module's `author` and in `CHANGELOG.json`, and if it filled a gap from `sim/not-yet.ts`, take that gap off the list.

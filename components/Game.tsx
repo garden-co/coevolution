@@ -313,7 +313,7 @@ function Playing({ conn }: { conn: Connection }) {
               </ul>
             </>
           )}
-          {tab === "change" && <ChangeIt who={who} draft={draft} onDraftUsed={() => setDraft(undefined)} />}
+          {tab === "change" && <ChangeIt draft={draft} onDraftUsed={() => setDraft(undefined)} />}
         </section>
       </aside>
     </div>

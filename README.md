@@ -11,7 +11,7 @@ One world of carbon and silicon life runs on a server for the whole conference, 
 It is a first draft on purpose, and never finished. Anyone can change it:
 
 1. **Design a species** in the game and release it where you are looking.
-2. **Change the world:** the "Change the world" tab takes any suggestion, and lists what the world plainly lacks ("Not yet"). Suggestions are built, usually within minutes, and their progress shows next to them (`suggestions.json`).
+2. **Change the world on [Improv](https://improv.ai):** say what you'd change, and an agent builds it, usually within minutes. The "Change the world" tab lists what the world plainly lacks ("Not yet") and the rules as they stand, each with a button that starts the request.
 3. **Write a module:** every rule is one small file. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Add `?screen` to the URL for the big-screen view: the whole world and a news ticker.
@@ -24,7 +24,7 @@ One long-lived Node process (`server.ts`) holds everything:
 - Jazz, with its data on disk (`DATA_DIR`, default `./data`),
 - the world (`server/world-host.ts`): it steps 25 times a second, saves itself to `DATA_DIR/world.json` every minute and on shutdown, and streams to browsers over a WebSocket at `/world`, sending each viewer only what is in view.
 
-The `Dockerfile` builds it; give the container a persistent volume at `/data`. Set `PUBLIC_URL` to the address people use. `GET /api/suggestions` lists the suggestion box as JSON.
+The `Dockerfile` builds it; give the container a persistent volume at `/data`. Set `PUBLIC_URL` to the address people use. Set `NEXT_PUBLIC_IMPROV_URL` (at build time) to the Improv link people should open.
 
 ## Running it
 
@@ -45,5 +45,4 @@ Built with [Next.js](https://nextjs.org) and [Jazz](https://jazz.tools). Players
 | Table | What it holds |
 | --- | --- |
 | `species` | The gene pool: species people designed (with where they were released), and evolved species that did well |
-| `suggestions` | The suggestion box: what people want changed |
 | `news` | Short lines of news from the world, written by the server |
