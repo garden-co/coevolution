@@ -42,10 +42,11 @@ export default function About() {
         <p>
           The game&apos;s source code is on <a href="https://github.com/garden-co/coevolution">GitHub</a>.
         </p>
-        <p className="muted">
+        <p>
           Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>, which explores
           intentional coevolution between humans and machines.
         </p>
+        <h2 className="live-title">See the game live:</h2>
         <Link className="live" href="/" aria-label="Watch the game live">
           <iframe src="/?embed" title="The Coevolution game, live" loading="lazy" tabIndex={-1} />
           <span className="badge">Live</span>
