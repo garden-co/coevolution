@@ -278,6 +278,7 @@ function Playing({ conn }: { conn: Connection }) {
               {{ life: "Life", design: "Design a species", change: "Change the world", news: "News" }[t]}
             </button>
           ))}
+          <a className="navlink" href="/about">About</a>
         </nav>
         <section>
           {tab === "life" && (
