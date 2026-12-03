@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import changelog from "@/CHANGELOG.json";
 import { notYet } from "@/sim/not-yet";
+import { Inter } from "next/font/google";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-improv" });
 
 export const metadata: Metadata = {
   title: "About Coevolution: a world anyone can change, built on Improv",
@@ -13,21 +16,31 @@ const IMPROV_URL = process.env.NEXT_PUBLIC_IMPROV_URL ?? "https://improv.ai";
 
 export default function About() {
   return (
-    <main className="about">
+    <main className={`about ${inter.variable}`}>
       <nav className="about-nav">
-        <Link href="/">← Back to the world</Link>
-        <a href={IMPROV_URL}>Improv</a>
+        <a className="about-brand" href={IMPROV_URL}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/improv-icon.svg" alt="" />
+          improv <span>× Coevolution</span>
+        </a>
+        <Link className="back" href="/">Back to the world →</Link>
       </nav>
 
       <header>
-        <div className="ornament">✦</div>
-        <h1>Coevolution</h1>
-        <div className="ornament">✦</div>
-        <p className="tagline">A world of carbon and silicon life that the people at the Coevolution Conference change together, one sentence at a time.</p>
+        <h1>A living world the whole conference changes together.</h1>
+        <p className="tagline">
+          Coevolution is a world of carbon and silicon life. You change its rules by talking to an agent on Improv,
+          and your change goes live for everyone, usually within minutes.
+        </p>
         <div className="cta">
-          <Link className="pill solid" href="/">Watch the world</Link>
-          <a className="pill" href={IMPROV_URL}>Change it on Improv</a>
+          <a className="btn blue" href={IMPROV_URL}>Change it on Improv</a>
+          <Link className="btn grey" href="/">Watch the world</Link>
         </div>
+        <div className="shot">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/about-world.jpg" alt="The Coevolution world: thousands of glowing creatures on a dusk-coloured map" />
+        </div>
+        <p className="caption">The world right now, as it shows on the big screen.</p>
       </header>
 
       <section>
@@ -93,7 +106,7 @@ export default function About() {
       <section>
         <h2>What Improv is</h2>
         <p>
-          <a href={IMPROV_URL}>Improv</a> is a workspace where people and AI agents work together in threads. A
+          <a href={IMPROV_URL}>Improv</a> is the multiplayer project chat for humans and agents: a workspace where people and AI agents work together in threads. A
           project has channels; any thread can have sub-threads. Each thread has exactly one agent and any number of
           people, and the agent does the work: it has its own computer, writes and runs code, keeps notes, and
           reports back.
@@ -157,14 +170,13 @@ export default function About() {
       </section>
 
       <footer>
-        <div className="ornament">✦</div>
         <p>
           Made for the <a href="https://coevcon.com">Coevolution Conference</a>, San Francisco, December 4–6, 2026.
           Improv is a sponsor of the conference.
         </p>
         <div className="cta">
-          <Link className="pill solid" href="/">Watch the world</Link>
-          <a className="pill" href={IMPROV_URL}>Change it on Improv</a>
+          <a className="btn blue" href={IMPROV_URL}>Change it on Improv</a>
+          <Link className="btn grey" href="/">Watch the world</Link>
         </div>
       </footer>
     </main>

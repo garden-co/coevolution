@@ -180,7 +180,7 @@ function Playing({ conn }: { conn: Connection }) {
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const p = local(e);
-      zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+      zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.004));
     };
     cv.addEventListener("pointerdown", down);
     cv.addEventListener("pointermove", move);
