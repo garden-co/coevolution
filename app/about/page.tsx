@@ -25,30 +25,24 @@ export default function About() {
       </nav>
 
       <header>
-        <h1>Coevolution</h1>
-        <p className="tagline">Welcome to Coev!</p>
+        <h1>Welcome to Coevolution</h1>
+        <p className="tagline">Help build a collaborative live game about coevolution on Improv!</p>
+        <div className="cta">
+          <a className="btn blue" href={IMPROV_URL}>Join the Coevolution project</a>
+          <Link className="btn grey" href="/">Watch the game live</Link>
+        </div>
       </header>
 
       <section>
         <p>
-          Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>, which explores themes of
-          intentional coevolution between human and machine.
+          <a href="https://improv.ai">Improv</a> is multiplayer project chat for humans and agents. Everything is a
+          shared conversation, with agents listening to everybody&apos;s input and splitting the work among
+          themselves.
         </p>
-        <p>
-          <a href="https://improv.ai">Improv</a> is the multiplayer project chat for humans and agents.
+        <p className="muted">
+          Improv is sponsoring the <a href="https://coevcon.com">Coevolution Conference</a>, which explores
+          intentional coevolution between humans and machines.
         </p>
-        <p>
-          Build with agents, then bring in friends and colleagues as your projects get more serious. Improv helps
-          orchestrate work in a simple interface where everything is a shared conversation, with agents listening to
-          everybody&apos;s input and being smart about sharing knowledge and splitting work amongst themselves.
-        </p>
-        <p>
-          <strong>Come build a game exploring conference topics on Improv!</strong>
-        </p>
-        <div className="cta">
-          <a className="btn blue" href={IMPROV_URL}>Join the project</a>
-          <Link className="btn grey" href="/">Watch the game live</Link>
-        </div>
       </section>
     </main>
   );
