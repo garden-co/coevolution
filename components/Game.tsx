@@ -36,7 +36,9 @@ export function Game() {
 function Playing({ conn }: { conn: Connection }) {
   const db = useDb();
   const params = useMemo(() => new URLSearchParams(location.search), []);
-  const screen = params.has("screen");
+  // ?embed: just the whole world, for showing inside another page (the about page).
+  const embed = params.has("embed");
+  const screen = params.has("screen") || embed;
   const [name, setName] = useName();
   const who = name.trim() || "a visitor";
   const catalog = useMemo(() => createWorld(mods, { width: 40, height: 40, seed: 1 }), []);
@@ -83,6 +85,9 @@ function Playing({ conn }: { conn: Connection }) {
     };
     size();
     addEventListener("resize", size);
+    // Embedded pages change size without a window resize, so watch the canvas itself.
+    const watch = new ResizeObserver(size);
+    watch.observe(cv);
 
     const clamp = () => {
       const h = conn.hello;
@@ -94,6 +99,12 @@ function Playing({ conn }: { conn: Connection }) {
         c.zoom = screen ? fit : Math.max(fit, Math.min(cv.width, cv.height) / 700);
         c.x = screen ? h.width / 2 : h.width * (0.25 + Math.random() * 0.5);
         c.y = screen ? h.height / 2 : h.height * (0.25 + Math.random() * 0.5);
+      }
+      // The big screen and embeds always show the whole world.
+      if (screen) {
+        c.zoom = fit;
+        c.x = h.width / 2;
+        c.y = h.height / 2;
       }
       c.zoom = Math.max(fit, Math.min(3.5 * devicePixelRatio, c.zoom));
       const halfW = cv.width / c.zoom / 2;
@@ -190,6 +201,7 @@ function Playing({ conn }: { conn: Connection }) {
     return () => {
       cancelAnimationFrame(raf);
       removeEventListener("resize", size);
+      watch.disconnect();
       cv.removeEventListener("pointerdown", down);
       cv.removeEventListener("pointermove", move);
       cv.removeEventListener("pointerup", up);
@@ -233,7 +245,7 @@ function Playing({ conn }: { conn: Connection }) {
   const taken = (n: string) => !!pool.data?.some((s) => s.name === n) || conn.species.some((s) => s.name === n);
 
   return (
-    <div className={screen ? "layout screen" : "layout"}>
+    <div className={embed ? "layout embed" : screen ? "layout screen" : "layout"}>
       <main className="stage">
         <canvas ref={canvas} />
         <div className="hud">

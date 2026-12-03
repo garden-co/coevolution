@@ -5,7 +5,7 @@ import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"], variable: "--font-improv" });
 
 export const metadata: Metadata = {
-  title: "Welcome to Coevolution",
+  title: "Welcome to Coev Con!",
   description: "Help build a collaborative live game about coevolution on Improv.",
 };
 
@@ -25,12 +25,16 @@ export default function About() {
       </nav>
 
       <header>
-        <h1>Welcome to Coevolution</h1>
+        <h1>Welcome to Coev Con!</h1>
         <p className="tagline">Help build a collaborative live game about coevolution on Improv!</p>
         <div className="cta">
           <a className="btn blue" href={IMPROV_URL}>Join the Coevolution project</a>
           <Link className="btn grey" href="/">Watch the game live</Link>
         </div>
+        <Link className="live" href="/" aria-label="Watch the game live">
+          <iframe src="/?embed" title="The Coevolution game, live" loading="lazy" tabIndex={-1} />
+          <span className="badge">Live</span>
+        </Link>
       </header>
 
       <section>
