@@ -6,7 +6,7 @@ import { createWorld, type SavedWorld, type Sim, type SpeciesSeed } from "../sim
 import { mods } from "../sim/mods";
 import { starters } from "../sim/starters";
 import type { Genome, Species } from "../sim/types";
-import { encodeFrame, encodeGround, type ClientMessage, type Seen, type ServerMessage, type SpeciesInfo } from "../sim/protocol";
+import { encodeGround, encodeRecords, frameFromRecords, type ClientMessage, type Seen, type ServerMessage, type SpeciesInfo } from "../sim/protocol";
 import { jazz } from "../jazz.server";
 import { app } from "../jazz.generated";
 
@@ -197,31 +197,46 @@ export function startWorld() {
     y,
   });
 
+  // Each frame, creatures are encoded once per map tile; every viewer then gets the
+  // tiles its view touches. The cost of a frame barely grows with the number of viewers.
+  const TILE = 240;
+  const tcols = Math.ceil(world.width / TILE);
+  const trows = Math.ceil(world.height / TILE);
   setInterval(() => {
     if (!viewers.size) return;
     const light = world.light(world.width * 0.25, 0);
+    const buckets: Seen[][] = Array.from({ length: tcols * trows }, () => []);
+    for (const c of world.creatures) {
+      const t = Math.min(trows - 1, Math.floor(c.y / TILE)) * tcols + Math.min(tcols - 1, Math.floor(c.x / TILE));
+      buckets[t].push({
+        id: c.id,
+        x: c.x,
+        y: c.y,
+        hue: world.gene(c, "hue"),
+        size: world.gene(c, "size"),
+        base: c.base,
+        hunter: world.gene(c, "diet") > 0.5,
+        sense: world.gene(c, "sense"),
+        species: idx(c.species),
+      });
+    }
+    const tiles = buckets.map((b) => encodeRecords(b, bases));
+    const everything = frameFromRecords(world.tick, light, tiles);
     for (const v of viewers) {
+      if (v.ws.readyState !== v.ws.OPEN || v.ws.bufferedAmount > 1_000_000) continue;
       const { x, y, w, h } = v.view;
       const margin = 60;
-      const seen: Seen[] = [];
-      for (const c of world.creatures) {
-        // The world wraps, so test the shortest offset from the view's centre.
-        const [dx, dy] = world.delta(x + w / 2, y + h / 2, c.x, c.y);
-        if (Math.abs(dx) > w / 2 + margin || Math.abs(dy) > h / 2 + margin) continue;
-        seen.push({
-          id: c.id,
-          x: c.x,
-          y: c.y,
-          hue: world.gene(c, "hue"),
-          size: world.gene(c, "size"),
-          base: c.base,
-          hunter: world.gene(c, "diet") > 0.5,
-          sense: world.gene(c, "sense"),
-          species: idx(c.species),
-        });
-        if (seen.length >= 4000) break;
+      const c0 = Math.max(0, Math.floor((x - margin) / TILE));
+      const c1 = Math.min(tcols - 1, Math.floor((x + w + margin) / TILE));
+      const r0 = Math.max(0, Math.floor((y - margin) / TILE));
+      const r1 = Math.min(trows - 1, Math.floor((y + h + margin) / TILE));
+      if (c0 === 0 && r0 === 0 && c1 === tcols - 1 && r1 === trows - 1) {
+        v.ws.send(everything);
+        continue;
       }
-      if (v.ws.readyState === v.ws.OPEN && v.ws.bufferedAmount < 1_000_000) v.ws.send(encodeFrame(world.tick, light, seen, bases));
+      const parts: Uint8Array[] = [];
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) parts.push(tiles[r * tcols + c]);
+      v.ws.send(frameFromRecords(world.tick, light, parts));
     }
   }, 1000 / FRAMES_PER_SECOND);
 

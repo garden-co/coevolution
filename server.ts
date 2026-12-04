@@ -38,7 +38,7 @@ const server = createServer((req, res) => {
 });
 
 const host = startWorld();
-const wss = new WebSocketServer({ noServer: true, perMessageDeflate: true });
+const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
 // The world's sockets go to the world alone. Next adds its own upgrade listener on
 // its first request and would close them, so take them before anyone else sees them.
 const emit = server.emit;

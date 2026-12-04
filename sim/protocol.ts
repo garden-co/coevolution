@@ -68,6 +68,30 @@ export function encodeFrame(tick: number, light: number, creatures: Seen[], base
   return buf;
 }
 
+/** Creature records alone (no header), so the server can encode a map tile once and share it. */
+export function encodeRecords(creatures: Seen[], bases: string[]): Uint8Array {
+  const full = new Uint8Array(encodeFrame(0, 0, creatures, bases));
+  return full.subarray(11);
+}
+
+/** A frame made of already-encoded records, e.g. the map tiles in a viewer's view. */
+export function frameFromRecords(tick: number, light: number, parts: Uint8Array[]): Uint8Array {
+  let n = 0;
+  for (const p of parts) n += p.length;
+  const out = new Uint8Array(11 + n);
+  const v = new DataView(out.buffer);
+  v.setUint8(0, FRAME);
+  v.setUint32(1, tick);
+  v.setFloat32(5, light);
+  v.setUint16(9, Math.min(65535, n / BYTES_PER_CREATURE));
+  let o = 11;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
 export function decodeFrame(buf: ArrayBuffer, bases: string[]): { tick: number; light: number; creatures: Seen[] } {
   const v = new DataView(buf);
   const n = v.getUint16(9);
