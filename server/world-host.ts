@@ -1,6 +1,6 @@
 // The world host: runs the one shared world forever, saves it to disk, streams it
 // to browsers over a WebSocket, and connects it to the shared data in Jazz.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { WebSocket } from "ws";
 import { createWorld, type SavedWorld, type Sim, type SpeciesSeed } from "../sim/world";
 import { mods } from "../sim/mods";
@@ -10,17 +10,14 @@ import { encodeGround, encodeRecords, frameFromRecords, type ClientMessage, type
 import { jazz } from "../jazz.server";
 import { app } from "../jazz.generated";
 
-// The size of the world. Change these two numbers to make it bigger or smaller: the
-// running world is stretched to the new size on the next start, nothing is lost.
-export const WORLD_WIDTH = 1440;
-export const WORLD_HEIGHT = 960;
-/** Most creatures the world holds: one per 1,500 square units or so. */
-const CAP = Math.round((WORLD_WIDTH * WORLD_HEIGHT) / 1536);
-const TICKS_PER_SECOND = 25;
+import { CAP, TICKS_PER_SECOND, WORLD_HEIGHT, WORLD_WIDTH } from "./world-size";
+export { WORLD_HEIGHT, WORLD_WIDTH };
 const FRAMES_PER_SECOND = 8;
 const SPECIES_EVERY_MS = 2000;
 const GROUND_EVERY_MS = 3000;
 const SAVE_EVERY_MS = 60_000;
+/** How many of the latest saves to keep (one a minute). */
+const RECENT_SAVES = 5;
 /** An evolved species this big joins the shared gene pool and the news. */
 const NOTABLE = 25;
 /** A released species arrives as a small group. */
@@ -56,15 +53,27 @@ export function startWorld() {
     },
   });
 
-  // Carry on where we left off, or start fresh.
+  // Carry on where we left off. The newest save comes first; if it is damaged or won't
+  // load, older ones are tried: the last few minutes, then the last day, hour by hour.
+  const recent = (k: number) => (k === 0 ? savePath : `${dataDir}/world-${k}.json`);
+  const hourly = (h: number) => `${dataDir}/world-hour-${String(h).padStart(2, "0")}.json`;
+  const candidates = [
+    ...Array.from({ length: RECENT_SAVES }, (_, k) => recent(k)),
+    ...Array.from({ length: 24 }, (_, h) => hourly(h))
+      .filter(existsSync)
+      .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs),
+  ].filter(existsSync);
   let loaded = false;
-  if (existsSync(savePath)) {
+  for (const file of candidates) {
     try {
-      world.load(JSON.parse(readFileSync(savePath, "utf8")) as SavedWorld);
+      const saved = JSON.parse(readFileSync(file, "utf8")) as SavedWorld;
+      if (saved.version !== 1 || !Array.isArray(saved.creatures) || !saved.creatures.length) throw new Error("not a usable save");
+      world.load(saved);
       loaded = true;
-      console.log(`world: carried on from tick ${world.tick} with ${world.creatures.length} creatures`);
+      console.log(`world: carried on from ${file}, tick ${world.tick}, with ${world.creatures.length} creatures`);
+      break;
     } catch (e) {
-      console.error("world: could not load the save, starting fresh", e);
+      console.error(`world: could not load ${file}, trying an older save`, e);
     }
   }
   if (!loaded) {
@@ -73,9 +82,12 @@ export function startWorld() {
   }
 
   const save = () => {
+    // Keep the last few saves, and one per hour of the day.
+    for (let k = RECENT_SAVES - 1; k > 0; k--) if (existsSync(recent(k - 1))) copyFileSync(recent(k - 1), recent(k));
     const tmp = `${savePath}.tmp`;
     writeFileSync(tmp, JSON.stringify(world.save()));
     renameSync(tmp, savePath);
+    copyFileSync(savePath, hourly(new Date().getUTCHours()));
   };
 
   // Species get small stable numbers for the binary frames.

@@ -33,6 +33,8 @@ export interface Sim extends World {
   /** Distance between two genomes, 0 (same) to about 1 (very different). */
   distance(a: Genome, b: Genome): number;
   completeGenome(base: string, g: Partial<Genome>): Genome;
+  /** Modules switched off because they kept failing. */
+  disabled: Set<string>;
   /** Everything needed to carry on later, as plain JSON. */
   save(): SavedWorld;
   /** Carry on from a save (made by a world of the same size). */
@@ -79,6 +81,26 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
     speciesExtinct: opts.events?.speciesExtinct ?? noop,
   };
 
+  // Every module runs inside a guard: a rule that throws again and again is switched
+  // off, and the world carries on without it.
+  const failures = new Map<string, number>();
+  const disabled = new Set<string>();
+  const FAILURES_BEFORE_OFF = 20;
+  const run = (m: Mod, f: () => void) => {
+    if (disabled.has(m.id)) return;
+    try {
+      f();
+    } catch (e) {
+      const n = (failures.get(m.id) ?? 0) + 1;
+      failures.set(m.id, n);
+      if (n === 1) console.error(`module "${m.id}" failed:`, e);
+      if (n >= FAILURES_BEFORE_OFF) {
+        disabled.add(m.id);
+        events.news(`The rule "${m.name}" kept failing, so it was switched off for now.`);
+      }
+    }
+  };
+
   const genes = new Map<string, GeneDef>();
   const bases = new Map<string, BaseForm>();
   const fieldDefs = new Map<string, FieldDef>();
@@ -113,6 +135,7 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
     rows,
     tick: 0,
     cap: opts.cap ?? 600,
+    disabled,
     creatures: [],
     species: new Map(),
     genes,
@@ -216,7 +239,7 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
     kill(c, cause) {
       if (!c.alive) return;
       c.alive = false;
-      for (const m of mods) m.onDeath?.(c, world, cause);
+      for (const m of mods) if (m.onDeath) run(m, () => m.onDeath!(c, world, cause));
     },
 
     remove(c) {
@@ -350,7 +373,7 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
         (buckets[i] ??= []).push(c);
       }
 
-      for (const m of mods) m.worldTick?.(world);
+      for (const m of mods) if (m.worldTick) run(m, () => m.worldTick!(world));
 
       const born: Creature[] = [];
       const living = world.creatures.length;
@@ -359,7 +382,7 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
         c.ax = 0;
         c.ay = 0;
         for (const m of mods) {
-          m.creatureTick?.(c, world);
+          if (m.creatureTick) run(m, () => m.creatureTick!(c, world));
           if (!c.alive) break;
         }
         if (!c.alive) continue;
@@ -381,6 +404,11 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
         }
         c.x = wrap(c.x + c.vx, width);
         c.y = wrap(c.y + c.vy, height);
+        // A rule that produced a broken number (NaN, infinity) must not spread it.
+        if (!Number.isFinite(c.x + c.y + c.vx + c.vy + c.energy)) {
+          c.alive = false;
+          continue;
+        }
 
         // Living costs energy: more for big bodies, more again for moving fast.
         const moved = Math.min(v, top);
@@ -462,7 +490,7 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
       child.species = name;
       events.speciesBorn(born);
     }
-    for (const m of mods) m.onBirth?.(child, parent, world);
+    for (const m of mods) if (m.onBirth) run(m, () => m.onBirth!(child, parent, world));
     return child;
   }
 
@@ -498,6 +526,6 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
       for (let i = 0; i < cols; i++) arr[j * cols + i] = f.initial((i + 0.5) * cell, (j + 0.5) * cell, world);
     world.fields.set(f.id, arr);
   }
-  for (const m of mods) m.setup?.(world);
+  for (const m of mods) if (m.setup) run(m, () => m.setup!(world));
   return world;
 }

@@ -229,7 +229,7 @@ export class Renderer {
     }
     g.fillStyle = silicon ? `hsla(${hue}, 40%, 82%, ${dim ? 0.12 : 0.95})` : `hsla(${hue}, 78%, 66%, ${dim ? 0.12 : 0.95})`;
     const base = bases.get(c.base);
-    if (base?.draw) base.draw(g, { id: 0, genome: { sense: c.sense } } as unknown as Creature, r, 0);
+    if (base?.draw) safeDraw(base, g, { id: 0, genome: { sense: c.sense } } as unknown as Creature, r, 0);
     else {
       g.beginPath();
       g.arc(0, 0, r, 0, Math.PI * 2);
@@ -338,7 +338,7 @@ export class Renderer {
         ctx.fillStyle = silicon ? `hsla(${c.hue}, 40%, 82%, ${dim ? 0.12 : 0.95})` : `hsla(${c.hue}, 78%, 66%, ${dim ? 0.12 : 0.95})`;
         ctx.save();
         ctx.translate(c.x, c.y);
-        if (base?.draw) base.draw(ctx, { id: c.id, genome: { sense: c.sense } } as unknown as Creature, r, t);
+        if (base?.draw) safeDraw(base, ctx, { id: c.id, genome: { sense: c.sense } } as unknown as Creature, r, t);
         else {
           ctx.beginPath();
           ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -403,6 +403,17 @@ export class Renderer {
     ctx.strokeStyle = "#ebb48d";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(v.x * s, v.y * s, v.w * s, v.h * s);
+  }
+}
+
+/** A base form's own drawing; if it throws, a plain dot instead, so one broken look can't blank the world. */
+function safeDraw(base: BaseForm, ctx: CanvasRenderingContext2D, c: Creature, r: number, t: number) {
+  try {
+    base.draw!(ctx, c, r, t);
+  } catch {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 

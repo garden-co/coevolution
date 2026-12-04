@@ -9,7 +9,9 @@
     "start": "NODE_ENV=production tsx server.ts",
     "generate": "jazz-tools generate",
     "check": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "verify": "tsc --noEmit && tsx --test tests/*.test.ts && tsx scripts/verify.ts",
+    "deploy": "npm run verify && fly deploy --remote-only -a coevolution"
   },
   "dependencies": {
     "@vercel/functions": "^3.12.0",

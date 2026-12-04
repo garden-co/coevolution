@@ -53,6 +53,22 @@ Useful helpers on `world`: `gene(c, id)`, `near(x, y, r)`, `seek(c, fieldId, str
 - **Credit people.** Put the person whose idea it was in `author`, and add a line to `CHANGELOG.json`.
 - **Changing the shared data** (`schema.ts`) affects every island and every other app built on it: run `npx jazz-tools generate`, and add a migration if it asks.
 
+## Shipping a change
+
+Deploy with `npm run deploy`. It runs `npm run verify` first, and deploys only if that passes:
+
+- the type check and the tests,
+- `scripts/verify.ts`: the world, with every rule, runs for 6,000 ticks without a screen. Both forms of life must survive, the crowd must stay within the world's limit, no rule may fail, and a tick must stay fast enough for the server.
+
+The running world also protects itself:
+
+- A rule that throws errors again and again is switched off, with a line in the news, and the world carries on without it.
+- A creature whose numbers break (NaN, infinity) is removed, so the breakage doesn't spread.
+- In the browser, a base form whose drawing fails is drawn as a plain dot.
+- The world keeps its last five saves (one a minute) and one per hour of the day in `DATA_DIR`. If the newest save is damaged, the next one loads. Fly also snapshots the disk daily.
+
+To roll back a bad deploy: `fly releases -a coevolution`, then `fly deploy -a coevolution --image <an earlier image>`. Saves don't depend on the code version, so the world carries on.
+
 ## Building a suggestion
 
 People ask for changes on Improv (improv.ai), in the Coevolution project. An agent there builds them and pushes to `main`, which deploys. When you build one, credit the person who asked in the module's `author` and in `CHANGELOG.json`, and if it filled a gap from `sim/not-yet.ts`, take that gap off the list.
