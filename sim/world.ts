@@ -309,14 +309,36 @@ export function createWorld(mods: Mod[], opts: WorldOptions = {}): Sim {
     },
 
     load(saved) {
-      if (saved.width !== width || saved.height !== height) throw new Error("save is for a world of another size");
+      // A save from a world of another size is stretched to fit: creatures keep their
+      // place relative to the edges, the ground is resampled, and a crowd too big for
+      // a smaller world is thinned at random.
+      const sx = width / saved.width;
+      const sy = height / saved.height;
       world.tick = saved.tick;
       nextId = saved.nextId;
-      world.creatures = saved.creatures.filter((c) => bases.has(c.base));
+      world.creatures = saved.creatures
+        .filter((c) => bases.has(c.base))
+        .map((c) => ({ ...c, x: wrap(c.x * sx, width), y: wrap(c.y * sy, height) }));
+      if (world.creatures.length > world.cap) {
+        const keep = world.cap / world.creatures.length;
+        world.creatures = world.creatures.filter(() => rand() < keep);
+      }
       world.species = new Map(saved.species.map((s) => [s.name, s]));
+      const scols = Math.ceil(saved.width / cell);
+      const srows = Math.ceil(saved.height / cell);
       for (const [id, values] of Object.entries(saved.fields)) {
         const f = world.fields.get(id);
-        if (f && f.length === values.length) f.set(values);
+        if (!f) continue;
+        if (values.length === f.length) {
+          f.set(values);
+          continue;
+        }
+        for (let j = 0; j < rows; j++)
+          for (let i = 0; i < cols; i++) {
+            const si = Math.min(scols - 1, Math.floor((i / cols) * scols));
+            const sj = Math.min(srows - 1, Math.floor((j / rows) * srows));
+            f[j * cols + i] = values[sj * scols + si] ?? 0;
+          }
       }
     },
 

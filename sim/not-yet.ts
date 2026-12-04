@@ -9,6 +9,7 @@ export interface Gap {
 }
 
 export const notYet: Gap[] = [
+  { id: "size", text: "The world is small.", prompt: "Make the world bigger: " },
   { id: "third-form", text: "There are only two forms of life.", prompt: "A third form of life: " },
   { id: "weather", text: "There is no weather. Every day is the same.", prompt: "Weather: " },
   { id: "terrain", text: "The land is flat: no water, no mountains, no caves.", prompt: "Terrain: " },

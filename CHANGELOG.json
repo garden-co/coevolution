@@ -1,6 +1,27 @@
 [
-  { "date": "2026-12-03", "text": "One big world for everyone, running on a server that never stops. Drag and zoom around it. A suggestion box, and a list of what the world still lacks.", "by": "Cameron, built by the Coevolution agent" },
-  { "date": "2026-12-03", "text": "Pioneers: newly released species get a head start.", "by": "Coevolution agent" },
-  { "date": "2026-12-03", "text": "The look of the conference: dusk plum, cream and peach, gold frames, a rainbow sunbeam and stars at night.", "by": "Cameron, built by the Coevolution agent" },
-  { "date": "2026-12-02", "text": "The first draft: carbon and silicon life, plants, minerals, heat, decay and hunting.", "by": "Cameron, built by the Coevolution agent" }
+  {
+    "date": "2026-12-04",
+    "text": "The world is smaller, a quarter of its old size. Ask for it to grow.",
+    "by": "Cameron, built by the Coevolution agent"
+  },
+  {
+    "date": "2026-12-03",
+    "text": "One big world for everyone, running on a server that never stops. Drag and zoom around it. A suggestion box, and a list of what the world still lacks.",
+    "by": "Cameron, built by the Coevolution agent"
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Pioneers: newly released species get a head start.",
+    "by": "Coevolution agent"
+  },
+  {
+    "date": "2026-12-03",
+    "text": "The look of the conference: dusk plum, cream and peach, gold frames, a rainbow sunbeam and stars at night.",
+    "by": "Cameron, built by the Coevolution agent"
+  },
+  {
+    "date": "2026-12-02",
+    "text": "The first draft: carbon and silicon life, plants, minerals, heat, decay and hunting.",
+    "by": "Cameron, built by the Coevolution agent"
+  }
 ]

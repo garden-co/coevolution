@@ -10,9 +10,12 @@ import { encodeGround, encodeRecords, frameFromRecords, type ClientMessage, type
 import { jazz } from "../jazz.server";
 import { app } from "../jazz.generated";
 
-export const WORLD_WIDTH = 2880;
-export const WORLD_HEIGHT = 1920;
-const CAP = 3600;
+// The size of the world. Change these two numbers to make it bigger or smaller: the
+// running world is stretched to the new size on the next start, nothing is lost.
+export const WORLD_WIDTH = 1440;
+export const WORLD_HEIGHT = 960;
+/** Most creatures the world holds: one per 1,500 square units or so. */
+const CAP = Math.round((WORLD_WIDTH * WORLD_HEIGHT) / 1536);
 const TICKS_PER_SECOND = 25;
 const FRAMES_PER_SECOND = 8;
 const SPECIES_EVERY_MS = 2000;
@@ -65,7 +68,7 @@ export function startWorld() {
     }
   }
   if (!loaded) {
-    for (const s of starters) world.spawn({ ...s, origin: "native" }, 110);
+    for (const s of starters) world.spawn({ ...s, origin: "native" }, Math.round(CAP / 30));
     console.log("world: a new world began");
   }
 
